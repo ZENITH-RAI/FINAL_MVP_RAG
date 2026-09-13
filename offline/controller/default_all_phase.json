@@ -1,0 +1,100 @@
+{
+  "phase1": {
+    "parser_engine": "docling",
+    "fallback_engine": "pymupdf",
+    "page_marker_template": "<!-- page: {page_no} -->",
+    "table_output_format": "markdown",
+    "supported_extensions": [
+      ".pdf",
+      ".docx",
+      ".png",
+      ".jpg",
+      ".jpeg"
+    ],
+    "do_ocr": true,
+    "preserve_images": false,
+    "input_dir": "stores/pdf_store",
+    "output_dir": "stores/md_store"
+  },
+  "phase2": {
+    "chunk_size": 1000,
+    "chunk_overlap": 150,
+    "separators": [
+      "\n\n",
+      "\n",
+      ". ",
+      " "
+    ],
+    "headers_to_split_on": [
+      [
+        "#",
+        "Header 1"
+      ],
+      [
+        "##",
+        "Header 2"
+      ],
+      [
+        "###",
+        "Header 3"
+      ]
+    ],
+    "keep_separator": true,
+    "protect_tables": true,
+    "input_dir": "stores/md_store",
+    "output_dir": "stores/chunks_store"
+  },
+  "phase2_5": {
+    "model_name": "gemini-3.5-flash-lite",
+    "temperature": 0.0,
+    "min_length_ratio": 0.7,
+    "max_length_ratio": 1.3,
+    "strict_numeric_preservation": true,
+    "strict_table_preservation": true,
+    "max_retries": 3,
+    "initial_backoff": 2.0,
+    "max_backoff": 30.0,
+    "input_dir": "stores/chunks_store",
+    "output_dir": "stores/normalized_chunks_store"
+  },
+  "phase3": {
+    "tokenizer_encoding": "cl100k_base",
+    "extract_page_span": true,
+    "extract_table_metadata": true,
+    "extract_headings_path": true,
+    "detect_reference_sections": true,
+    "include_neighbor_pointers": true,
+    "input_dir": "stores/normalized_chunks_store",
+    "output_dir": "stores/enriched_chunks_store"
+  },
+  "phase4": {
+    "embedding_model": "gemini-embedding-001",
+    "embedding_dimension": 768,
+    "document_task_type": "RETRIEVAL_DOCUMENT",
+    "query_task_type": "RETRIEVAL_QUERY",
+    "batch_size": 20,
+    "normalize_vectors": false,
+    "max_retries": 5,
+    "initial_backoff": 2.0,
+    "max_backoff": 60.0,
+    "rate_limit_delay": 0.5,
+    "input_dir": "stores/enriched_chunks_store",
+    "output_dir": "stores/embed_store"
+  },
+  "phase5": {
+    "database_engine": "postgresql",
+    "database_name": "Ragstore",
+    "table_name": "document_chunks",
+    "vector_dimension": 768,
+    "distance_metric": "vector_cosine_ops",
+    "index_type": "hnsw",
+    "hnsw_m": 16,
+    "hnsw_ef_construction": 64,
+    "search_top_k": 3,
+    "similarity_threshold": 0.75,
+    "default_tenant_id": "nepal_ai_corp",
+    "enable_transaction_rollback": true,
+    "enable_idempotent_upsert": true,
+    "input_dir": "stores/embed_store"
+  }
+}

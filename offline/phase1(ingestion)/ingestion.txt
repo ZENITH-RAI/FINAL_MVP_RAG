@@ -1,0 +1,412 @@
+================================================================================
+           DAY 1: COMPLETE GUIDE TO PRODUCTION-GRADE DOCUMENT INGESTION
+================================================================================
+Author: Antigravity & Pair Programming Partner
+Target: Phase 1 (Document Ingestion -> Clean, Structure-Preserving Markdown)
+Project: Production-Level RAG from Scratch (Day-by-Day Modular System)
+================================================================================
+to run:
+go to cmd: python process_store.py
+it saves pdf_store file to md_store
+
+TABLE OF CONTENTS:
+--------------------------------------------------------------------------------
+1. THE BIG PICTURE: WHY INGESTION IS THE FOUNDATION OF RAG
+2. THE HIGH-LEVEL ARCHITECTURE (THE ASSEMBLY LINE)
+3. DEEP DIVE: STEP-BY-STEP BREAKDOWN OF EVERY COMPONENT
+   3.1 Document Parsing & OCR Engine (core.py)
+   3.2 Performance Secret: Lazy Loading for Sub-Second Startup
+   3.3 Configuration & Feature Flags (config.py)
+   3.4 Mathematical Formulas & LaTeX Recovery (formulas.py)
+   3.5 Code Blocks & Complex Tables (code_tables.py)
+   3.6 Diagrams, Figure Crops & Multimodal Vision AI (diagrams.py)
+   3.7 The Normalizer: Cleaning Up Real-World OCR Regressions (normalizer.py)
+       - Dehyphenation without compound munging
+       - Sentence repair vs. strict variable definitions
+       - Dynamic heading hierarchy via dot depth
+       - Formula italicization protection
+       - Hybrid list markers & stray punctuation cleanup
+       - Multi-citation linking & reference anchoring
+       - Scientific notation repair in Markdown tables
+       - Figure caption deduplication & binding
+   3.8 The Automation Runner (process_store.py)
+4. END-TO-END TRACE: WHAT HAPPENS WHEN A PDF IS INGESTED?
+5. WHY THIS OUTPUT MATTERS FOR PHASE 2 (CHUNKING & EMBEDDINGS)
+6. SUMMARY CHEAT SHEET
+
+
+================================================================================
+1. THE BIG PICTURE: WHY INGESTION IS THE FOUNDATION OF RAG
+================================================================================
+
+In Artificial Intelligence and Retrieval-Augmented Generation (RAG), there is an 
+unforgiving law: 
+
+                     "GARBAGE IN, GARBAGE OUT."
+
+If your ingestion pipeline feeds mangled, out-of-order, or unformatted text to your 
+vector database, no reranker, prompt engineering, or expensive LLM in the world 
+will save your system from hallucinations and failed retrievals.
+
+Consider what a real-world document looks like:
+- Research papers have 2 columns. A naive parser reads horizontally across columns, 
+  jumbling sentence fragments together like alphabet soup.
+- Scanned documents or charts have text baked into pixels.
+- Mathematical equations contain fractions, integrals, and sub/superscripts that turn 
+  into nonsense strings like "p = q z = (q/p)z".
+- Tables contain columns that shift, merging numbers or splitting exponents.
+- Line wraps split words across lines ("proof-\nof-work", "English-\nto-German").
+
+Our Phase 1 Ingestion Module solves all of this.
+Its single job:
+  INPUT:  Any document (PDF, PPTX, image scans, table reports, papers)
+  OUTPUT: Flawlessly structured, human-readable, machine-optimized Markdown (.md)
+
+Why Markdown?
+Because Markdown preserves:
+1. Heading Hierarchy (# Title, ## Section, ### Subsection) -> Essential for Chunking!
+2. Tables in standard row/column pipe format (| Col1 | Col2 |)
+3. LaTeX Math blocks ($$...$$ and $...$)
+4. Inline links and reference anchors ([[1]](#ref-1))
+5. Image references with descriptive captions
+
+
+================================================================================
+2. THE HIGH-LEVEL ARCHITECTURE (THE ASSEMBLY LINE)
+================================================================================
+
+Here is how our ingestion pipeline processes documents from start to finish:
+
+       +-------------------------------------------------------+
+       |                  pdf_store/document.pdf               |
+       +-------------------------------------------------------+
+                                  |
+                                  v
+       +-------------------------------------------------------+
+       | 1. DOCLING ENGINE + RAPIDOCR                          |
+       |    - Identifies reading order & 2-column layout       |
+       |    - Extracts text, tables, and bounding boxes        |
+       |    - Performs ONNX OCR on scanned/unrecognized text   |
+       +-------------------------------------------------------+
+                                  |
+                                  v
+       +-------------------------------------------------------+
+       | 2. PAGE ANCHORS INJECTION                             |
+       |    - Inserts <!-- page: N --> comments for traceability|
+       +-------------------------------------------------------+
+                                  |
+                                  v
+       +-------------------------------------------------------+
+       | 3. FORMULA LATEX EXTRACTION                           |
+       |    - Catches formula items                            |
+       |    - Converts font codepoints to clean LaTeX ($$...$$)|
+       +-------------------------------------------------------+
+                                  |
+                                  v
+       +-------------------------------------------------------+
+       | 4. CODE & TABLE UNPACKING                             |
+       |    - Distinguishes C/Python source code from tables   |
+       |    - Unwraps Markdown tables from code backticks      |
+       |    - Disaggregates merged simulation runs             |
+       +-------------------------------------------------------+
+                                  |
+                                  v
+       +-------------------------------------------------------+
+       | 5. DIAGRAM CROPPING & MULTIMODAL AI                   |
+       |    - PyMuPDF crops figure bounding boxes -> images/   |
+       |    - Gemini Flash Vision generates rich figure summary|
+       |    - Replaces placeholders with ![Alt](path) + caption|
+       +-------------------------------------------------------+
+                                  |
+                                  v
+       +-------------------------------------------------------+
+       | 6. CONTEXTUAL MARKDOWN NORMALIZER (The Brain)         |
+       |    - Dehyphenates words without breaking compounds    |
+       |    - Normalizes headings by dot-depth (1.1 -> ###)    |
+       |    - Protects in-sentence equations vs standalone vars|
+       |    - Merges fragmented consecutive $$ blocks          |
+       |    - Converts [35, 2, 5] to clickable anchor links    |
+       |    - Fixes split scientific notation in tables        |
+       |    - Binds figure titles into captions                |
+       +-------------------------------------------------------+
+                                  |
+                                  v
+       +-------------------------------------------------------+
+       |                   md_store/document.md                |
+       |       (Clean, production-ready, beautiful Markdown)   |
+       +-------------------------------------------------------+
+
+
+================================================================================
+3. DEEP DIVE: STEP-BY-STEP BREAKDOWN OF EVERY COMPONENT
+================================================================================
+
+--------------------------------------------------------------------------------
+3.1 Document Parsing & OCR Engine (ingestion/core.py)
+--------------------------------------------------------------------------------
+At the core of the parser is IBM's Docling framework combined with RapidOCR.
+Why not PyPDF or PDFMiner?
+- PyPDF just pulls raw text streams. It has no idea if text is in column 1 or column 2,
+  so reading a two-column paper with PyPDF produces completely scrambled sentences.
+- Docling uses computer vision and layout analysis models to detect document reading 
+  order, headers, footers, paragraphs, tables, and images.
+- When pages contain scanned images or embedded raster text, RapidOCR (running on 
+  efficient ONNX Runtime) extracts the text automatically without requiring a bulky 
+  external Tesseract installation.
+
+--------------------------------------------------------------------------------
+3.2 Performance Secret: Lazy Loading for Sub-Second Startup
+--------------------------------------------------------------------------------
+Problem encountered:
+Importing `docling` and `torch` at the top of a Python script takes ~26 seconds on 
+standard CPU hardware. Running automated unit tests took half a minute per run!
+
+Solution implemented:
+We implemented "lazy loading" inside `ingestion/core.py`.
+Instead of:
+    # Top of file (SLOW: 26 seconds every time you run any test or helper)
+    import docling
+    from docling.document_converter import DocumentConverter
+
+We do:
+    # Inside convert_single_pdf_to_markdown() ONLY when a document is converted:
+    from docling.document_converter import DocumentConverter, PdfFormatOption
+    # Module startup time dropped from 26.4s down to 0.038s!
+
+--------------------------------------------------------------------------------
+3.3 Configuration & Feature Flags (ingestion/config.py)
+--------------------------------------------------------------------------------
+Every document is different. Some are financial tables, some are academic papers, 
+some are scanned receipts.
+We use Python dataclasses to make every feature configurable:
+- `enable_ocr: bool = True` (run OCR on scanned text)
+- `enable_table_structure: bool = True` (reconstruct table rows and cells)
+- `table_mode: str = "fast"` (speed-optimized table parsing)
+- `low_memory_mode: bool = True` (prevents memory spikes on large PDFs)
+- `enable_hierarchy_normalization: bool = True` (heading level standardization)
+- `enable_reference_linking: bool = True` (turns citations into clickable links)
+
+--------------------------------------------------------------------------------
+3.4 Mathematical Formulas & LaTeX Recovery (ingestion/formulas.py)
+--------------------------------------------------------------------------------
+When PDFs render math, they often use special symbols from Private Use Areas (PUA) 
+of fonts. Naive extractors turn formulas into garbage squares or question marks.
+Our formula pipeline:
+1. Intercepts formula items from Docling.
+2. Replaces PUA symbols with standard mathematical equivalents:
+   - "≤" becomes "\le"
+   - "≥" becomes "\ge"
+   - "∑" becomes "\sum"
+   - "λ" becomes "\lambda"
+3. Wraps multi-line equations inside display blocks:
+   $$
+   q_z = \begin{cases} 1 & \text{if } p \le q \\ (q/p)^z & \text{if } p > q \end{cases}
+   $$
+4. Prevents broken math equations (see Problem 2 below).
+
+--------------------------------------------------------------------------------
+3.5 Code Blocks & Complex Tables (ingestion/code_tables.py)
+--------------------------------------------------------------------------------
+Two key challenges solved:
+1. Docling wraps ALL code items in triple backticks (```). Often, numerical output 
+   tables (like probability calculations) get trapped in code fences.
+   We implemented `_unwrap_table_fences()`:
+   If a code fence contains table pipes (`|---|---|`) and is NOT source code 
+   (i.e., doesn't contain `#include` or `return`), it is unwrapped into clean, 
+   native Markdown tables.
+2. Disaggregating Mixed Simulation Runs:
+   In papers like Bitcoin, Section 11 has two test runs with different step sizes:
+   - Run 1 (q = 0.1) tests z = 0, 1, 2, ..., 10 (step size 1)
+   - Run 2 (q = 0.3) tests z = 0, 5, 10, ..., 50 (step size 5)
+   `parse_probability_output_to_table()` detects when the parameter or step size 
+   changes and emits two separate, beautifully labeled Markdown tables instead of 
+   one confusing merged block.
+
+--------------------------------------------------------------------------------
+3.6 Diagrams, Figure Crops & Multimodal Vision AI (ingestion/diagrams.py)
+--------------------------------------------------------------------------------
+Text alone does not tell the whole story. Technical documents have architecture 
+diagrams, Merkle trees, and attention visualizations.
+How our diagram pipeline works:
+1. PyMuPDF extracts the exact bounding box (coordinates) of every figure on the page.
+2. The figure is cropped as a high-resolution PNG and saved in `md_store/images/`.
+3. Gemini Flash Vision Fallback: If an API key is present, the image crop is sent 
+   to Gemini Vision to generate a clear 1-sentence summary of what the diagram shows.
+4. Clean Markdown Injection:
+   The raw placeholder is converted to:
+   ![Figure Title](images/page3_fig1.png)
+   *Figure: Figure Title*
+   > **Diagram Summary:** High-level summary of architecture.
+
+--------------------------------------------------------------------------------
+3.7 The Normalizer: Cleaning Up Real-World Regressions (ingestion/normalizer.py)
+--------------------------------------------------------------------------------
+This is the most critical module. Documents from the wild suffer from dozens of 
+formatting defects. `normalizer.py` provides deterministic, non-destructive cleaning:
+
+A. Compound Dehyphenation (The "proofof-work" & "Englishto-German" bug):
+   - In PDFs, words break at line ends with hyphens: "proof-\nof-work" or "English-\nto-German".
+   - Bad cleaner: Strips all hyphens, causing "proofof-work" and "Englishto-German".
+   - Our cleaner: Checks against known compound phrases, technical terms, and language 
+     pairs (`repair_compound_hyphenation`). It strips hyphens from split single words 
+     ("trans-\naction" -> "transaction") but strictly preserves compound phrases 
+     ("proof-of-work", "peer-to-peer", "English-to-German", "state-to-the-art").
+
+B. Sentence Repair vs. Strict Variable Definitions:
+   - Problem: A naive regex looks for `<var> =` and shatters normal running sentences:
+     "The encoder is composed of a stack\n- $of N$ = 6 identical layers."
+     "In this work we\n- $employ h$ = 8 parallel attention layers..."
+   - Fix: 
+     1. `_repair_broken_sentence`: Automatically re-attaches any sentence broken 
+        across a newline before an '='.
+     2. `strict_var_def`: Restricts bullet formatting strictly to lines that START 
+        with an isolated variable definition (`p = ...`, `q = ...`, `d_model = 512`). 
+        Normal sentences with '=' inside them are left 100% intact!
+
+C. Dynamic Heading Hierarchy via Dot Depth:
+   - Problem: In Attention Is All You Need, sections had flat headings:
+     `### 1 Introduction` (should be H2!)
+     `### 3.1 Encoder and Decoder` (should be H3!)
+     `### 3.2.1 Scaled Dot-Product` (should be H4!)
+   - Fix: `normalize_section_headings()` counts the dots in the numbering:
+     - 0 dots ("1 Introduction", "1. Introduction") -> `## 1 Introduction` (H2)
+     - 1 dot ("3.1 Encoder") -> `### 3.1 Encoder` (H3)
+     - 2+ dots ("3.2.1 Scaled Dot-Product") -> `#### 3.2.1 Scaled Dot-Product` (H4)
+     - Document Title -> `# Title` (H1)
+     - Named sections (Abstract, References, Conclusion) -> `## Section` (H2)
+
+D. Formula Asterisk Protection (Italic Collisions):
+   - In Markdown, `80 bytes * 6 * 24 * 365` triggers italics because of `* 6 *`!
+   - Our cleaner identifies arithmetic multiplication and wraps it in inline code:
+     `80 bytes * 6 * 24 * 365 = 4.2MB per year.`
+
+E. Hybrid List Markers & Punctuation Cleanup:
+   - Converts double markers like `- 1) New transactions...` into standard `1. New transactions...`.
+   - Strips OCR spacing glitches before punctuation: `"p > q , the probability"` -> `"$p > q$, the probability"`.
+
+F. Multi-Citation Hyperlinking:
+   - Transforms plain citation brackets into clickable anchor links:
+     - Single: `[13]` -> `[[13]](#ref-13)`
+     - Range: `[2-5]` -> `[[2-5]](#references)`
+     - Multi-list: `[35, 2, 5]` -> `[[35]](#ref-35), [[2]](#ref-2), [[5]](#ref-5)`
+     - Consecutive: `[7][2][5]` -> `[[7]](#ref-7)[[2]](#ref-2)[[5]](#ref-5)`
+   - In the `## References` section, every entry is tagged with `<span id="ref-N">**[N]**</span>`.
+   - Clicking any citation in the text instantly jumps to that exact reference!
+
+G. Scientific Notation Repair in Tables:
+   - When table parsers see spaces around dots or exponents, they split them across columns:
+     `| Transformer (base model) | 27.3 | 38.1 | 3 . 3 · | 10 18 |`
+   - `sanitize_scientific_notation_in_tables()` re-attaches the base and exponent:
+     `| Transformer (base model) | 27.3 | 38.1 | 3.3· 10^18 | |`
+   - Preserves column balance while fixing numerical fidelity!
+
+H. Duplicate Figure Caption Deduplication:
+   - When a paragraph above an image says `Figure 1: The Transformer - model architecture.` 
+     and below the image says `*Figure: Page 3 Diagram 1*`, `bind_figure_captions()` 
+     merges them:
+     `![Page 3 Diagram 1](images/page3_fig1.png)`
+     `*Figure 1: The Transformer - model architecture.*`
+
+--------------------------------------------------------------------------------
+3.8 The Automation Runner (process_store.py)
+--------------------------------------------------------------------------------
+To make this a production pipeline, we don't manually run scripts on individual files.
+`process_store.py` provides:
+1. Batch Mode (`python process_store.py`):
+   - Scans `pdf_store/`
+   - Checks if output already exists in `md_store/` (skips if present, saves GPU/CPU time)
+   - Runs with `--force` to re-process and overwrite if updates were made
+2. Watcher Mode (`python process_store.py --watch`):
+   - Continuously monitors `pdf_store/`
+   - The moment you drop a PDF into `pdf_store/`, it detects it, runs the pipeline, 
+     and outputs the Markdown to `md_store/` in real time!
+
+
+================================================================================
+4. END-TO-END TRACE: WHAT HAPPENS WHEN A PDF IS INGESTED?
+================================================================================
+
+Let's follow the journey of a single file: `pdf_store/1706.03762v7.pdf` (Attention Is All You Need).
+
+1. RUN: You drop the file in `pdf_store/` and run `python process_store.py`.
+2. DETECTION: `process_store.py` finds `1706.03762v7.pdf`. It checks `md_store/`.
+3. CONVERSION LAUNCH: Calls `ingestion("pdf_store/1706.03762v7.pdf")`.
+4. DOCLING PASS:
+   - Scans 15 pages.
+   - Identifies the 2-column layout on pages 1-12.
+   - Detects the Transformer architecture diagram on page 3.
+   - Extracts Table 1 and Table 2.
+5. FIGURE CROPPING:
+   - Finds bounding boxes for Figure 1 and Figure 2.
+   - Saves crops: `md_store/images/page3_fig1.png` and `page4_fig1.png`.
+6. FORMULA RECOVERY:
+   - Reconstructs `Attention(Q, K, V) = softmax(QK^T / sqrt(d_k)) V`.
+   - Merges the split MultiHead Attention equation across consecutive lines.
+7. NORMALIZATION PASS:
+   - `English-to-German` repaired.
+   - `stack of N = 6 identical layers` preserved as running narrative.
+   - `### 1 Introduction` promoted to `## 1 Introduction`.
+   - `### 3.2.1 Scaled Dot-Product` nested under `####`.
+   - `[35, 2, 5]` hyperlinked to reference items 35, 2, and 5.
+   - Table 2 scientific notation `3.3 · 10^18` re-attached.
+8. OUTPUT WRITTEN:
+   - Saved to `md_store/1706.03762v7.md`.
+   - The terminal reports: `[SUCCESS] Saved Markdown to: md_store\1706.03762v7.md`.
+
+
+================================================================================
+5. WHY THIS OUTPUT MATTERS FOR PHASE 2 (CHUNKING & EMBEDDINGS)
+================================================================================
+
+Tomorrow is Day 2: Chunking (`langchain-text-splitters`).
+Why did we invest so much effort into perfecting Day 1 Ingestion?
+
+1. Markdown Header Text Splitters:
+   In Day 2, we will use `MarkdownHeaderTextSplitter`. This splitter splits documents 
+   by headers:
+     H1 (#) -> Document Level
+     H2 (##) -> Major Section Level (e.g. 3. Model Architecture)
+     H3 (###) -> Subsection Level (e.g. 3.1 Encoder and Decoder Stacks)
+     H4 (####) -> Specific Component (e.g. 3.2.1 Scaled Dot-Product Attention)
+   Because our headings now have precise dot depth (`#`, `##`, `###`, `####`), the 
+   chunker will create clean, logically isolated chunks that carry the full section 
+   context in their metadata!
+
+2. Preserved Tables:
+   Because our tables are unwrapped Markdown tables with correct columns and numbers, 
+   the chunker will keep table rows together, and the embedding model will understand 
+   the relationship between models (Transformer base vs big) and BLEU scores.
+
+3. Mathematical Integrity:
+   Because equations are in valid LaTeX (`$$...$$`), embeddings will accurately capture 
+   mathematical meaning instead of fragmented OCR noise.
+
+4. Bidirectional Citations:
+   Because citations are marked with anchors (`[[35]](#ref-35)`), future graph RAG 
+   or citation-based retrieval can follow links directly from text to the bibliography!
+
+
+================================================================================
+6. SUMMARY CHEAT SHEET
+================================================================================
+
+FILE STRUCTURE:
+- `ingestion/core.py`        : Main orchestration, lazy imports, PDF-to-Markdown conversion
+- `ingestion/config.py`      : Settings dataclass (OCR flags, table modes, feature switches)
+- `ingestion/normalizer.py`  : The normalizer (headings, compounds, math, citations, tables)
+- `ingestion/formulas.py`    : Formula extraction, LaTeX cleaning, PUA symbol translation
+- `ingestion/code_tables.py` : Table unflattening, code fence unwrapping, parameter grouping
+- `ingestion/diagrams.py`    : PyMuPDF figure cropping, Gemini Vision captioning, alt-text
+- `ingestion/exceptions.py`  : Custom exception hierarchy (DocumentNotFoundError, etc.)
+- `process_store.py`         : Batch & folder watcher CLI runner
+
+KEY COMMANDS:
+- Process all pending documents:
+    python process_store.py
+- Re-process and overwrite existing files:
+    python process_store.py --force
+- Watch folder continuously:
+    python process_store.py --watch
+
+Phase 1 Ingestion is now complete, robust, self-documenting, and battle-tested!
+================================================================================

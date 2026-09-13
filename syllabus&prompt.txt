@@ -1,0 +1,83 @@
+i am building a rag  as modules where each module take input and gives output but i will make just 1 module perday and test it to make it perfect and enure no problem is there 
+
+
+day1:
+
+
+full flow:
+DOCS(anykind) -> Ingestion ->chunking ->metdata add->embedding -> storage
+
+query ->optimization -> embedding->retireval-reranker-generation
+
+phases:
+
+phase1:
+
+input:Any kind of document(pdf,pptx,image based,report based,table based)
+Module:Ingestion
+output: Markdown
+library use: Docling
+
+-------------------------------------------------------------
+full flow:
+DOCS(anykind) -> Ingestion ->chunking ->metdata add->embedding -> storage
+
+query ->optimization -> embedding->retireval-reranker-generation
+
+phases:
+
+phase1:
+
+input:Any kind of document(pdf,pptx,image based,report based,table based)
+Module:Ingestion
+output: Markdown
+library use: Docling,gemini models
+
+phase2:
+
+input:Markdown
+Module:Chunking
+output:Chunks
+library use:langchain-text-splitters
+
+phase2.1:
+now add metadata.
+
+phase 2.3:
+semantic module and normalization
+
+phase3:
+
+input:chunks
+Module:Embedding
+output:vectors
+library use:gemini free api models
+
+phase4:
+
+input:vectors
+Module:Storage
+output:stored in chromadb
+library use:chromadb
+
+phase5:
+
+input:Query
+Module:optimizer
+output:optimized query
+library use:dspy
+
+phase6:
+
+input:opt Query
+module: embedding
+output:vectors
+library:gemini free api models
+
+phase 7:
+retrieval+reranker+generation:bm25+rr
+
+phase 8:
+evaluation using rag assesment
+
+
