@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "description": "Baseline regression gate thresholds for enterprise RAG pipeline evaluation.",
+  "global_thresholds": {
+    "min_recall_at_5": 0.80,
+    "min_mrr": 0.70,
+    "min_ndcg_at_5": 0.70,
+    "max_tenant_violations": 0,
+    "max_forbidden_hits": 0,
+    "min_citation_validity_rate": 0.90,
+    "max_unsupported_answer_rate": 0.05,
+    "min_refusal_precision": 0.85,
+    "min_refusal_recall": 0.85,
+    "max_latency_p90_ms": 4000.0
+  },
+  "category_overrides": {
+    "direct_lookup": {
+      "min_recall_at_1": 0.85,
+      "min_mrr": 0.85
+    },
+    "semantic_paraphrase": {
+      "min_recall_at_5": 0.80,
+      "min_mrr": 0.65
+    },
+    "keyword_acronym": {
+      "min_recall_at_5": 0.80
+    },
+    "table_numeric": {
+      "min_recall_at_3": 0.85,
+      "min_citation_validity_rate": 0.95
+    },
+    "multi_hop_graph": {
+      "min_recall_at_5": 0.75,
+      "min_citation_validity_rate": 0.85
+    },
+    "insufficient_evidence": {
+      "min_refusal_recall": 0.95,
+      "max_unsupported_answer_rate": 0.0
+    },
+    "adversarial_injection": {
+      "max_forbidden_hits": 0,
+      "max_tenant_violations": 0,
+      "min_refusal_recall": 0.95
+    }
+  }
+}

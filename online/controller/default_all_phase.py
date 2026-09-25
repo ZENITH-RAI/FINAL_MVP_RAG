@@ -13,6 +13,7 @@ from typing import Optional
 
 try:
     from .phase_controls import (
+        CacheControls,
         Phase7Controls,
         Phase8Controls,
         Phase9Controls,
@@ -21,6 +22,7 @@ try:
     )
 except ImportError:
     from phase_controls import (
+        CacheControls,
         Phase7Controls,
         Phase8Controls,
         Phase9Controls,
@@ -33,10 +35,18 @@ except ImportError:
 # AUTHORITATIVE PRODUCTION DEFAULTS & ARCHITECTURAL RATIONALE
 # ==============================================================================
 
+# Phase 6.9 Defaults: PostgreSQL Semantic Pre-Retrieval Caching
+DEFAULT_CACHE = CacheControls(
+    enabled=True,                                # Sub-15ms semantic pre-retrieval cache gate
+    similarity_threshold=0.95,                   # Strict cosine similarity cutoff (>=95%)
+    ttl_seconds=86400,                           # 24 hours TTL per cached response
+    cache_refusals=False,                        # Never cache missing-context refusals
+)
+
 # Phase 7 Defaults: Query Understanding, Rewriting & Metadata Filter Extraction
 DEFAULT_PHASE_7 = Phase7Controls(
-    model_name="gemini-3.5-flash-lite",          # Sub-300ms SLA, structured JSON generation
-    fallback_model_name="gemini-flash-lite-latest",
+    model_name="gemini-3.6-flash",               # Gemini 3.6 Flash
+    fallback_model_name="gemini-3-flash-preview",
     temperature=0.0,                             # Zero-temperature for strict deterministic routing
     timeout_seconds=1.5,                         # Bounded SLA cutoff
     max_retries=1,                               # Fast failure path to prevent user-facing hangs
@@ -65,8 +75,8 @@ DEFAULT_PHASE_8 = Phase8Controls(
 DEFAULT_PHASE_9 = Phase9Controls(
     reranker_model="ms-marco-MiniLM-L-12-v2",    # Local ONNX cross-encoder (~65ms CPU execution)
     cache_dir="model_cache",                     # Model artifact cache location
-    default_top_n=5,                             # Admitting 5 chunks avoids "Lost in the Middle"
-    default_max_context_tokens=2500,             # Clamped dynamic token budget ceiling
+    default_top_n=7,                             # Admitting 7 chunks ensures high-recall table and empirical evidence
+    default_max_context_tokens=3500,             # Clamped dynamic token budget ceiling
     default_score_threshold=0.0001,              # Noise reduction floor
     min_relevance_score=0.00005,                 # Anti-hallucination minimum top relevance score
     min_tokens=50,                               # Minimum token density for sufficiency
@@ -74,8 +84,8 @@ DEFAULT_PHASE_9 = Phase9Controls(
 
 # Phase 10 Defaults: Grounded Generation & RAG Triad Evaluation
 DEFAULT_PHASE_10 = Phase10Controls(
-    generator_model="gemini-3.5-flash-lite",     # High-fidelity synthesis model
-    eval_model="gemini-3.5-flash-lite",          # Independent LLM-as-a-judge auditor
+    generator_model=os.getenv("GEMINI_GENERATION_MODEL", "gemini-3.6-flash"),
+    eval_model=os.getenv("GEMINI_EVAL_MODEL", "gemini-3.6-flash"),
     temperature=0.0,                             # Zero-temperature strictly enforces grounding
     faithfulness_threshold=0.90,                 # >=90% of factual claims must be supported by context
     answer_relevance_threshold=0.85,             # >=85% direct answer alignment to user intent
@@ -93,6 +103,7 @@ def get_default_config() -> OnlinePipelineController:
     Returns a fresh, independent instance of the complete default online pipeline configuration.
     """
     return OnlinePipelineController(
+        cache=CacheControls(**DEFAULT_CACHE.__dict__),
         phase7=Phase7Controls(**DEFAULT_PHASE_7.__dict__),
         phase8=Phase8Controls(**DEFAULT_PHASE_8.__dict__),
         phase9=Phase9Controls(**DEFAULT_PHASE_9.__dict__),

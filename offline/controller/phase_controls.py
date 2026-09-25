@@ -52,7 +52,7 @@ class Phase2Controls:
 @dataclass
 class Phase2_5Controls:
     """Controls and settings for Phase 2.5: Semantic Extraction & Normalization."""
-    model_name: str = "gemini-3.5-flash-lite"            # Gemini normalization model
+    model_name: str = "gemini-3-flash-preview"            # Gemini normalization model
     temperature: float = 0.0                             # Strictly deterministic
     min_length_ratio: float = 0.70                       # Revert if text compresses by >30%
     max_length_ratio: float = 1.30                       # Revert if text expands by >30%

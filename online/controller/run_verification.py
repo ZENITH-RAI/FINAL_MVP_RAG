@@ -52,14 +52,14 @@ def run_test_suite():
     print("\n[TEST 1] Verifying Default Configuration Integrity...")
     config = get_default_config()
 
-    assert config.phase7.model_name == "gemini-3.5-flash-lite", "Phase 7 model mismatch"
+    assert config.phase7.model_name == DEFAULT_PHASE_7.model_name, "Phase 7 model mismatch"
     assert config.phase7.temperature == 0.0, "Phase 7 temp mismatch"
     assert config.phase8.database_name == "Ragstore", "Phase 8 db mismatch"
     assert config.phase8.top_k == 20, "Phase 8 top_k mismatch"
     assert config.phase8.rrf_k == 60, "Phase 8 rrf_k mismatch"
     assert config.phase9.reranker_model == "ms-marco-MiniLM-L-12-v2", "Phase 9 model mismatch"
-    assert config.phase9.default_top_n == 5, "Phase 9 top_n mismatch"
-    assert config.phase9.default_max_context_tokens == 2500, "Phase 9 budget mismatch"
+    assert config.phase9.default_top_n == DEFAULT_PHASE_9.default_top_n, "Phase 9 top_n mismatch"
+    assert config.phase9.default_max_context_tokens == DEFAULT_PHASE_9.default_max_context_tokens, "Phase 9 budget mismatch"
     assert config.phase10.faithfulness_threshold == 0.90, "Phase 10 faithfulness mismatch"
     assert config.phase10.answer_relevance_threshold == 0.85, "Phase 10 relevance mismatch"
     assert config.phase10.context_relevance_threshold == 0.40, "Phase 10 context rel mismatch"

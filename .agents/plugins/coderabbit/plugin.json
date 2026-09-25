@@ -1,0 +1,5 @@
+{
+  "name": "coderabbit",
+  "version": "1.0.0",
+  "description": "CodeRabbit automated high-signal code reviews, PR summary generation, security checks, and code health audits."
+}

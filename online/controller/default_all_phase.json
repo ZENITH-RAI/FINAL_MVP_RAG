@@ -1,9 +1,15 @@
 {
+  "cache": {
+    "enabled": true,
+    "similarity_threshold": 0.95,
+    "ttl_seconds": 86400,
+    "cache_refusals": false
+  },
   "phase7": {
-    "model_name": "gemini-3.5-flash-lite",
-    "fallback_model_name": "gemini-flash-lite-latest",
+    "model_name": "gemini-3.6-flash",
+    "fallback_model_name": "gemini-3-flash-preview",
     "temperature": 0.0,
-    "timeout_seconds": 1.5,
+    "timeout_seconds": 2.5,
     "max_retries": 1,
     "enable_fast_path": true,
     "lru_cache_size": 1024,
@@ -33,8 +39,8 @@
     "min_tokens": 50
   },
   "phase10": {
-    "generator_model": "gemini-3.5-flash-lite",
-    "eval_model": "gemini-3.5-flash-lite",
+    "generator_model": "gemini-3.6-flash",
+    "eval_model": "gemini-3.6-flash",
     "temperature": 0.0,
     "faithfulness_threshold": 0.9,
     "answer_relevance_threshold": 0.85,

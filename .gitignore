@@ -1,0 +1,65 @@
+# =============================================================================
+# Git Ignore Configuration for Production RAG Application
+# =============================================================================
+
+# --- Environment & Secret Credentials ---
+.env
+.env.*
+!.env.example
+*.env
+
+# --- Python Bytecode & Cache Files ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+
+# --- Virtual Environments ---
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+bin/
+include/
+lib/
+lib64/
+
+# --- Local Data Stores & Ingestion Artifacts ---
+/offline/stores/*
+/stores/
+!/offline/stores/delete.bat
+backups/
+eval_output/
+*.pdf
+*.log
+logs/
+
+# --- Model Weights, Checkpoints & Large Artifacts ---
+models/
+*.pt
+*.pth
+*.bin
+*.onnx
+*.safetensors
+*.ckpt
+
+# --- IDE, Editor & OS Artifacts ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

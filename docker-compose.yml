@@ -1,0 +1,137 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: rag-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-Ragstore}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_secure_pass}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      # Bound strictly to localhost to prevent public internet exposure
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-Ragstore}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - rag-internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - rag-internal
+
+  # Migration runner runs as an ephemeral service that finishes before API starts
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-migrate
+    command: ["python", "-m", "migrations.runner", "apply"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-Ragstore}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_secure_pass}
+    networks:
+      - rag-internal
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-api
+    restart: unless-stopped
+    command: ["uvicorn", "online.phase10.api:app", "--host", "0.0.0.0", "--port", "8001"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-Ragstore}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_secure_pass}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      API_AUTH_ENABLED: ${API_AUTH_ENABLED:-false}
+      SESSION_STORE_BACKEND: database
+      FEEDBACK_STORE_BACKEND: database
+      ENVIRONMENT: production
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - rag_artifacts:/app/offline/stores
+      - rag_eval_datasets:/app/evaluation/datasets
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health/live"]
+    networks:
+      - rag-internal
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-web
+    restart: unless-stopped
+    command: ["uvicorn", "web.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-Ragstore}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_secure_pass}
+      PHASE10_API_URL: http://api:8001
+      ENVIRONMENT: production
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - rag_artifacts:/app/offline/stores
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/live"]
+    networks:
+      - rag-internal
+
+volumes:
+  postgres_data:
+    name: rag_postgres_data
+  rag_artifacts:
+    name: rag_offline_artifacts
+  rag_eval_datasets:
+    name: rag_eval_datasets
+
+networks:
+  rag-internal:
+    name: rag-network
+    driver: bridge

@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass, field
 import json
 import os
 from pathlib import Path
+import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -57,10 +58,23 @@ class Phase9Controls:
 
 
 @dataclass
+class CacheControls:
+    """Controls and settings for Phase 6.9: PostgreSQL Semantic Pre-Retrieval Caching."""
+    enabled: bool = True
+    similarity_threshold: float = 0.95           # Cosine similarity threshold for semantic hit
+    ttl_seconds: int = 86400                     # Cache entry TTL in seconds (24h)
+    cache_refusals: bool = False                 # Never cache refusals
+
+
+@dataclass
 class Phase10Controls:
     """Controls and settings for Phase 10: Grounded Generation & RAG Triad Evaluation."""
-    generator_model: str = "gemini-3.5-flash-lite"       # LLM for grounded answer synthesis
-    eval_model: str = "gemini-3.5-flash-lite"            # LLM for 3-metric RAG Triad audit
+    generator_model: str = field(
+        default_factory=lambda: os.getenv("GEMINI_GENERATION_MODEL", "gemini-3.6-flash")
+    )
+    eval_model: str = field(
+        default_factory=lambda: os.getenv("GEMINI_EVAL_MODEL", "gemini-3.6-flash")
+    )
     temperature: float = 0.0                             # Zero-temperature for grounded generation
     faithfulness_threshold: float = 0.90                 # Faithfulness quality gate (>= 90% claims supported)
     answer_relevance_threshold: float = 0.85             # Answer relevance quality gate
@@ -78,6 +92,7 @@ class OnlinePipelineController:
     Master Control Center managing configurations across all 4 Online RAG phases.
     Provides validation, JSON serialization/deserialization, and runtime factory methods.
     """
+    cache: CacheControls = field(default_factory=CacheControls)
     phase7: Phase7Controls = field(default_factory=Phase7Controls)
     phase8: Phase8Controls = field(default_factory=Phase8Controls)
     phase9: Phase9Controls = field(default_factory=Phase9Controls)
@@ -89,6 +104,11 @@ class OnlinePipelineController:
         Returns a list of error strings, or an empty list if 100% valid.
         """
         errors = []
+
+        # Constraint: Cache similarity threshold must be between 0.0 and 1.0
+        if not (0.0 <= self.cache.similarity_threshold <= 1.0):
+            errors.append(f"Invalid Cache Control: similarity_threshold ({self.cache.similarity_threshold}) must be in [0.0, 1.0].")
+
 
         # Constraint 1: Retrieval top_k must be >= Reranker top_n
         if self.phase8.top_k < self.phase9.default_top_n:
@@ -160,6 +180,7 @@ class OnlinePipelineController:
             data = json.load(f)
 
         controller = cls(
+            cache=CacheControls(**data.get("cache", {})),
             phase7=Phase7Controls(**data.get("phase7", {})),
             phase8=Phase8Controls(**data.get("phase8", {})),
             phase9=Phase9Controls(**data.get("phase9", {})),
@@ -172,17 +193,26 @@ class OnlinePipelineController:
 
         return controller
 
-    def create_session(self, tenant_id: Optional[str] = None):
+    def create_session(
+        self,
+        tenant_id: Optional[str] = None,
+        session_id: Optional[str] = None,
+        principal_id: Optional[str] = None,
+        session_store: Optional[Any] = None,
+    ):
         """
         Instantiates a fully wired, stateful RAGSession pre-configured with this controller's settings.
         """
-        import sys
-        _root_online = Path(__file__).resolve().parent.parent
-        if str(_root_online) not in sys.path:
-            sys.path.insert(0, str(_root_online))
+        _repo_root = Path(__file__).resolve().parents[2]
+        if str(_repo_root) not in sys.path:
+            sys.path.insert(0, str(_repo_root))
 
-        from phase10.config import GenerationConfig
-        from phase10.pipeline import RAGSession
+        try:
+            from online.phase10.config import GenerationConfig
+            from online.phase10.pipeline import RAGSession
+        except ImportError:
+            from phase10.config import GenerationConfig
+            from phase10.pipeline import RAGSession
 
         active_tenant = tenant_id or self.phase8.default_tenant_id
         gen_config = GenerationConfig(
@@ -195,7 +225,13 @@ class OnlinePipelineController:
             enable_evaluation=self.phase10.enable_evaluation,
         )
 
-        session = RAGSession(tenant_id=active_tenant, config=gen_config)
+        session = RAGSession(
+            tenant_id=active_tenant,
+            config=gen_config,
+            session_id=session_id,
+            principal_id=principal_id,
+            session_store=session_store,
+        )
 
         # Wrap session.chat to default to the controller's exact phase 8 & 9 parameters
         original_chat = session.chat
@@ -203,20 +239,29 @@ class OnlinePipelineController:
         def configured_chat(
             message: str,
             tenant_id: Optional[str] = None,
+            principal_id: Optional[str] = None,
             max_context_tokens: Optional[int] = None,
             top_k: Optional[int] = None,
             top_n: Optional[int] = None,
             score_threshold: Optional[float] = None,
             stream: bool = False,
+            request_id: Optional[str] = None,
+            cache_enabled: Optional[bool] = None,
+            bypass_cache: bool = False,
         ):
+            c_enabled = cache_enabled if cache_enabled is not None else getattr(self.cache, "enabled", True)
             return original_chat(
                 message=message,
                 tenant_id=tenant_id or active_tenant,
+                principal_id=principal_id,
                 max_context_tokens=max_context_tokens or self.phase9.default_max_context_tokens,
                 top_k=top_k or self.phase8.top_k,
                 top_n=top_n or self.phase9.default_top_n,
                 score_threshold=score_threshold or self.phase9.default_score_threshold,
                 stream=stream,
+                request_id=request_id,
+                cache_enabled=c_enabled,
+                bypass_cache=bypass_cache,
             )
 
         session.chat = configured_chat  # type: ignore

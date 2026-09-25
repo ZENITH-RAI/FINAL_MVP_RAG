@@ -1,0 +1,8 @@
+{
+  "entries": [
+    { "path": ".agents/plugins/getshitdone" },
+    { "path": ".agents/plugins/roo-code-nightly" },
+    { "path": ".agents/plugins/ralphloop" },
+    { "path": ".agents/plugins/coderabbit" }
+  ]
+}

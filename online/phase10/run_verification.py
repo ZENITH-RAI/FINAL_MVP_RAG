@@ -33,18 +33,12 @@ from schemas import (
     RAGTriadScorecard,
 )
 
-# Dynamically import Phase 9 schemas
-phase9_dir = curr_dir.parent / "phase9(crossencoderre-contextbudg)"
-import importlib.util
-def _load_module(name: str, path: Path):
-    spec = importlib.util.spec_from_file_location(name, str(path))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+# Add repository root to sys.path
+repo_root = Path(__file__).resolve().parents[2]
+if str(repo_root) not in sys.path:
+    sys.path.insert(0, str(repo_root))
 
-p9_schemas = _load_module("p9_schemas", phase9_dir / "schemas.py")
-ContextAssemblyBundle = p9_schemas.ContextAssemblyBundle
-RerankedChunk = p9_schemas.RerankedChunk
+from online.phase9_reranker.schemas import ContextAssemblyBundle, RerankedChunk
 
 TENANT_ID = "nepal_ai_corp"
 

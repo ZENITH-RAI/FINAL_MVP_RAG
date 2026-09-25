@@ -1,0 +1,5 @@
+{
+  "name": "ralphloop",
+  "version": "1.0.0",
+  "description": "Autonomous Ralph Loop: tight feedback loop of Hypothesis -> Execute -> Test -> Observe -> Self-Correct until all exit criteria are met."
+}

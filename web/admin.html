@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenithRAI RAG Admin Dashboard</title>
+    <style>
+        :root {
+            --pure-white: #ffffff;
+            --off-white: #f5f9ff;
+            --primary-blue: #0066ff;
+            --hover-blue: #004ce6;
+            --text-blue: #002b66;
+            --border-blue: #b3d1ff;
+            --shadow-blue: rgba(0, 102, 255, 0.1);
+            --success-green: #10b981;
+            --danger-red: #ef4444;
+            --warning-amber: #f59e0b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            background-color: var(--off-white);
+            color: var(--text-blue);
+            overflow: hidden;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 290px;
+            background-color: var(--pure-white);
+            border-right: 2px solid var(--border-blue);
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 0;
+            box-shadow: 2px 0 12px var(--shadow-blue);
+            z-index: 10;
+        }
+
+        .logo-container {
+            padding: 0 1.5rem 1.5rem 1.5rem;
+            border-bottom: 2px solid var(--border-blue);
+            margin-bottom: 1rem;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-tag {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background-color: rgba(0, 102, 255, 0.1);
+            padding: 0.2rem 0.5rem;
+            border-radius: 9999px;
+            color: var(--primary-blue);
+            margin-top: 0.3rem;
+            display: inline-block;
+        }
+
+        .nav-item {
+            padding: 0.9rem 1.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            border-left: 4px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #4b648b;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background-color: var(--off-white);
+            color: var(--primary-blue);
+            border-left-color: var(--primary-blue);
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding: 1.5rem;
+            border-top: 2px solid var(--border-blue);
+        }
+
+        .portal-link-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, #0066ff, #004ce6);
+            color: #fff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.25);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .portal-link-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 102, 255, 0.35);
+        }
+
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            padding: 2.5rem;
+            overflow-y: auto;
+        }
+
+        .zone-container {
+            display: none;
+            background-color: var(--pure-white);
+            padding: 2.5rem;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px var(--shadow-blue);
+            border: 1px solid var(--border-blue);
+            max-width: 860px;
+            margin: 0 auto;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .zone-container.active {
+            display: block;
+        }
+
+        h2 {
+            color: var(--primary-blue);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--border-blue);
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1.4rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-blue);
+        }
+
+        input[type="text"],
+        input[type="file"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border-blue);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            color: var(--text-blue);
+            background-color: var(--pure-white);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.15);
+        }
+
+        .helper-text {
+            display: block;
+            font-size: 0.8rem;
+            color: #55729b;
+            margin-top: 0.35rem;
+            line-height: 1.4;
+        }
+
+        .btn {
+            background-color: var(--primary-blue);
+            color: var(--pure-white);
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover:not(:disabled) {
+            background-color: var(--hover-blue);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background-color: #e6f0ff;
+            color: var(--primary-blue);
+            border: 1px solid var(--border-blue);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #d4e6ff;
+        }
+
+        .btn-danger {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            border-radius: 6px;
+            width: auto;
+        }
+
+        .btn-danger:hover {
+            background-color: #fecaca;
+        }
+
+        /* Status & Alert Banners */
+        .alert-box {
+            padding: 0.9rem 1.2rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            display: none;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .alert-box.success {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background-color: #ecfdf5;
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+        }
+
+        .alert-box.error {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background-color: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+        }
+
+        /* Ingestion Live Progress Box */
+        .progress-box {
+            display: none;
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background-color: var(--off-white);
+            border: 2px solid var(--border-blue);
+            border-radius: 10px;
+        }
+
+        .progress-bar-track {
+            height: 10px;
+            background-color: #dbeafe;
+            border-radius: 9999px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0066ff, #00d2ff);
+            transition: width 0.4s ease;
+        }
+
+        .phase-stepper {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            margin-top: 1rem;
+        }
+
+        .phase-step {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 0.9rem;
+            background: var(--pure-white);
+            border: 1px solid var(--border-blue);
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: 500;
+        }
+
+        .phase-step.active {
+            border-color: var(--primary-blue);
+            background-color: #f0f7ff;
+            font-weight: 600;
+        }
+
+        .phase-step.done {
+            border-color: #a7f3d0;
+            background-color: #ecfdf5;
+            color: #065f46;
+        }
+
+        /* Chat UI (Red Zone) */
+        .chat-box {
+            height: 380px;
+            border: 2px solid var(--border-blue);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            background-color: var(--off-white);
+            padding: 1.2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .chat-message {
+            max-width: 85%;
+            padding: 0.9rem 1.1rem;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            line-height: 1.5;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .bot-msg {
+            background-color: var(--pure-white);
+            border: 1px solid var(--border-blue);
+            align-self: flex-start;
+            box-shadow: 0 2px 8px var(--shadow-blue);
+        }
+
+        .user-msg {
+            background-color: var(--primary-blue);
+            color: #ffffff;
+            align-self: flex-end;
+            box-shadow: 0 2px 8px rgba(0, 102, 255, 0.2);
+        }
+
+        .citations-container {
+            margin-top: 0.6rem;
+            padding-top: 0.6rem;
+            border-top: 1px dashed var(--border-blue);
+            font-size: 0.8rem;
+        }
+
+        .citation-badge {
+            display: inline-block;
+            background-color: #e0edff;
+            color: var(--primary-blue);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+            margin-right: 0.4rem;
+            margin-bottom: 0.4rem;
+        }
+
+        /* Beautiful Markdown & Citation Pills */
+        .cite-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: #e0edff;
+            color: #0052cc;
+            border: 1px solid #b3d1ff;
+            border-radius: 9999px;
+            padding: 1px 7px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            vertical-align: baseline;
+            transition: all 0.2s ease;
+            margin: 0 2px;
+        }
+
+        .cite-pill:hover {
+            background: #0066ff;
+            color: #ffffff;
+            border-color: #0066ff;
+            box-shadow: 0 2px 6px rgba(0, 102, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .markdown-content {
+            line-height: 1.6;
+            color: #0f172a;
+        }
+
+        .markdown-content h3,
+        .answer-h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #003380;
+            margin-top: 0.75rem;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .markdown-content h2,
+        .answer-h2 {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #002b66;
+            margin-top: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .markdown-content p,
+        .answer-p {
+            margin-bottom: 0.55rem;
+        }
+
+        .markdown-content ul,
+        .answer-ul {
+            margin: 0.35rem 0 0.65rem 1.3rem;
+            list-style-type: disc;
+        }
+
+        .markdown-content li,
+        .answer-li {
+            margin-bottom: 0.35rem;
+            line-height: 1.5;
+        }
+
+        .markdown-content strong {
+            color: #002b66;
+        }
+
+        /* Retrieved Chunk Cards Section */
+        .chunks-display-container {
+            margin-top: 1.1rem;
+            padding-top: 0.9rem;
+            border-top: 2px dashed #b3d1ff;
+        }
+
+        .chunks-header {
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #004ce6;
+            margin-bottom: 0.65rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .chunk-cards-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .chunk-card {
+            background: #f8fbff;
+            border: 1.5px solid #d0e2ff;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .chunk-card-highlight {
+            border-color: #0066ff !important;
+            background: #eef6ff !important;
+            box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.25), 0 4px 14px rgba(0, 102, 255, 0.2) !important;
+            animation: pulseHighlight 1.5s ease-in-out;
+        }
+
+        @keyframes pulseHighlight {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.015);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .chunk-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.45rem;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .chunk-ev-badge {
+            background: #0066ff;
+            color: #ffffff;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.74rem;
+            letter-spacing: 0.03em;
+        }
+
+        .chunk-doc-name {
+            font-weight: 700;
+            color: #002b66;
+            font-size: 0.88rem;
+        }
+
+        .chunk-page-badge {
+            background: #e2e8f0;
+            color: #334155;
+            padding: 0.1rem 0.45rem;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .chunk-score-badge {
+            background: #dcfce7;
+            color: #15803d;
+            padding: 0.1rem 0.45rem;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .chunk-quote {
+            font-style: italic;
+            color: #334155;
+            background: #ffffff;
+            padding: 0.55rem 0.8rem;
+            border-left: 3px solid #0066ff;
+            border-radius: 4px;
+            line-height: 1.5;
+            margin-top: 0.35rem;
+            font-size: 0.84rem;
+        }
+
+        .telemetry-row {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 0.4rem;
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .chat-input-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Document List (Green Zone) */
+        .doc-list {
+            list-style: none;
+            margin-top: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .doc-card {
+            padding: 1rem 1.2rem;
+            border: 1px solid var(--border-blue);
+            border-radius: 8px;
+            background-color: var(--off-white);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+
+        .doc-card:hover {
+            background-color: #edf5ff;
+        }
+
+        .doc-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .doc-title {
+            font-weight: 700;
+            color: var(--text-blue);
+            font-size: 0.95rem;
+        }
+
+        .doc-sub {
+            font-size: 0.8rem;
+            color: #55729b;
+        }
+
+        .empty-doc-msg {
+            padding: 2rem;
+            text-align: center;
+            border: 2px dashed var(--border-blue);
+            border-radius: 8px;
+            color: #627d9e;
+            font-weight: 500;
+        }
+
+        .widget-code {
+            font-family: 'Consolas', 'Monaco', monospace;
+            height: 140px;
+            resize: none;
+            margin-top: 1rem;
+            background-color: #0b1120;
+            color: #93c5fd;
+            padding: 1rem;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+        }
+
+        .security-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background-color: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .badge-pill {
+            background: rgba(0, 102, 255, 0.1);
+            color: var(--primary-blue);
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navigation Sidebar -->
+    <div class="sidebar">
+        <div class="logo-container">
+            <div class="logo">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                    <polyline points="2 17 12 22 22 17"></polyline>
+                    <polyline points="2 12 12 17 22 12"></polyline>
+                </svg>
+                ZenithRAI RAG Admin
+            </div>
+            <span class="logo-tag">Multi-Tenant Platform</span>
+        </div>
+
+        <div class="nav-item active" onclick="switchZone('blue', this)">
+            <span>🏢</span> Blue Zone: Tenant Creation
+        </div>
+        <div class="nav-item" onclick="switchZone('upload', this)">
+            <span>📄</span> PDF Upload Zone
+        </div>
+        <div class="nav-item" onclick="switchZone('green', this)">
+            <span>🗄️</span> Green Zone: Management
+        </div>
+        <div class="nav-item" onclick="switchZone('red', this)">
+            <span>💬</span> Red Zone: Testing Sandbox
+        </div>
+        <div class="nav-item" onclick="switchZone('yellow', this)">
+            <span>🚀</span> Yellow Zone: Deployment
+        </div>
+        <div class="nav-item" onclick="switchZone('ratelimit', this)">
+            <span>⏱️</span> Rate Limiting & SLA
+        </div>
+
+        <div
+            style="padding: 12px; background: rgba(0, 102, 255, 0.05); border: 1px solid var(--border-blue); border-radius: 8px; margin: 16px 12px; font-size: 0.8rem;">
+            <div
+                style="font-weight: 700; color: var(--text-blue); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                <span>🔑 Admin Key</span>
+                <span id="auth-status-badge" style="font-size: 10px; color: #16a34a; font-weight: 600;">Active</span>
+            </div>
+            <input type="password" id="admin-api-key-input" placeholder="RAG_ADMIN_API_KEY"
+                style="width: 100%; box-sizing: border-box; padding: 6px 8px; font-size: 0.78rem; border: 1px solid var(--border-blue); border-radius: 6px; background: #ffffff;"
+                onchange="saveAdminKey(this.value)">
+            <div style="font-size: 10px; color: #64748b; margin-top: 4px;">In-memory session only (Zero disk persistence)</div>
+        </div>
+
+        <div class="sidebar-bottom">
+            <a href="/client" target="_blank" class="portal-link-btn" id="open-client-portal-link">
+                <span>Client Interface</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="main-content">
+
+        <!-- BLUE ZONE: TENANT CREATION -->
+        <div id="blue-zone" class="zone-container active">
+            <h2>
+                <span>Tenant Creation (Blue Zone)</span>
+                <span class="badge-pill">Tenancy Setup</span>
+            </h2>
+
+            <div id="blue-alert" class="alert-box"></div>
+
+            <form id="blue-tenant-form" onsubmit="handleTenantCreation(event)">
+                <div class="form-group">
+                    <label for="blue-tenant-id">Tenant ID *</label>
+                    <input type="text" id="blue-tenant-id" placeholder="e.g., nepal_ai_corp or health_first" required>
+                    <span class="helper-text">Alphanumeric identifier, lowercase with hyphens or underscores.</span>
+                </div>
+                <div class="form-group">
+                    <label for="blue-company-name">Company Name *</label>
+                    <input type="text" id="blue-company-name" placeholder="e.g., Nepal AI Corporation" required>
+                </div>
+                <div class="form-group">
+                    <label for="blue-allowed-domains">Allowed Embedding Domains (comma-separated)</label>
+                    <input type="text" id="blue-allowed-domains"
+                        placeholder="e.g., client.com, portal.partner.org">
+                    <span class="helper-text">Authorize external host domains to embed the chat widget. Separate multiple domains with commas. Localhost is automatically permitted.</span>
+                </div>
+                <div class="form-group">
+                    <label for="blue-tier">Service Tier</label>
+                    <select id="blue-tier">
+                        <option value="Enterprise" selected>Enterprise (Unlimited Queries + Full Cache)</option>
+                        <option value="Pro">Pro (Priority Queue)</option>
+                        <option value="Default">Default</option>
+                    </select>
+                </div>
+                <button type="submit" id="btn-register-tenant" class="btn">Register New Tenant</button>
+            </form>
+        </div>
+
+        <!-- PDF UPLOAD ZONE -->
+        <div id="upload-zone" class="zone-container">
+            <h2>
+                <span>PDF Ingestion & Vector Storage</span>
+                <span class="badge-pill">Phases 1 - 6</span>
+            </h2>
+
+            <div id="upload-alert" class="alert-box"></div>
+
+            <form id="upload-form" onsubmit="handlePdfUpload(event)">
+                <div class="form-group">
+                    <label for="upload-tenant-select">Select Existing Tenant ID *</label>
+                    <select id="upload-tenant-select" required>
+                        <option value="" disabled selected>Loading tenants...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="upload-pdf-file">PDF Uploader *</label>
+                    <input type="file" id="upload-pdf-file" accept=".pdf" required>
+                    <span class="helper-text">Attach an enterprise specification, manual, policy, or document.</span>
+                </div>
+                <div class="form-group">
+                    <label for="upload-custom-name">Custom Document Name (Optional)</label>
+                    <input type="text" id="upload-custom-name" placeholder="Leave empty to use original file stem">
+                </div>
+                <button type="submit" id="btn-upload-pdf" class="btn">
+                    <span>Upload & Chunk Data</span>
+                </button>
+            </form>
+
+            <!-- Real-time Ingestion Stepper -->
+            <div id="upload-progress-box" class="progress-box">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <strong id="upload-status-title" style="color: var(--primary-blue);">Pipeline Starting...</strong>
+                    <span id="upload-timer" style="font-size: 0.85rem; color: #64748b;">0.0s elapsed</span>
+                </div>
+
+                <div class="progress-bar-track">
+                    <div id="upload-progress-fill" class="progress-bar-fill"></div>
+                </div>
+
+                <div class="phase-stepper">
+                    <div id="step-p1" class="phase-step">
+                        <span>Phase 1: Ingestion & Document Parsing</span>
+                        <span class="step-status">⏳ Pending</span>
+                    </div>
+                    <div id="step-p2" class="phase-step">
+                        <span>Phase 2: Semantic Chunking & Sections</span>
+                        <span class="step-status">⏳ Pending</span>
+                    </div>
+                    <div id="step-p3" class="phase-step">
+                        <span>Phase 3: Metadata Enrichment</span>
+                        <span class="step-status">⏳ Pending</span>
+                    </div>
+                    <div id="step-p5" class="phase-step">
+                        <span>Phase 5: 768-Dim Vector Embeddings</span>
+                        <span class="step-status">⏳ Pending</span>
+                    </div>
+                    <div id="step-p6" class="phase-step">
+                        <span>Phase 6: PostgreSQL Storage & HNSW Indexing</span>
+                        <span class="step-status">⏳ Pending</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GREEN ZONE: DOCUMENT MANAGEMENT -->
+        <div id="green-zone" class="zone-container">
+            <h2>
+                <span>Document Management (Green Zone)</span>
+                <button type="button" class="btn btn-secondary"
+                    style="width: auto; padding: 0.35rem 0.8rem; font-size: 0.85rem;"
+                    onclick="refreshCurrentTenantDocs()">↻ Refresh</button>
+            </h2>
+
+            <div id="green-alert" class="alert-box"></div>
+
+            <div class="form-group">
+                <label for="green-tenant-select">Select Tenant ID</label>
+                <select id="green-tenant-select" onchange="loadTenantDocuments(this.value)">
+                    <option value="" disabled selected>Loading tenants...</option>
+                </select>
+            </div>
+
+            <!-- GREEN ZONE: TENANT EMBEDDING WHITELIST CONFIGURATION -->
+            <div style="margin-bottom: 1.5rem; padding: 1.2rem; background: #f8fafc; border: 1px solid var(--border-blue); border-radius: 10px;">
+                <h3 style="font-size: 0.96rem; font-weight: 700; color: var(--primary-blue); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span>🌐</span>
+                    <span>Allowed Embedding Domains</span>
+                </h3>
+                <div class="form-group" style="margin-bottom: 0.8rem;">
+                    <label for="green-allowed-domains">Allowed Embedding Domains (comma-separated)</label>
+                    <input type="text" id="green-allowed-domains" placeholder="e.g., client.com, portal.partner.org">
+                    <span class="helper-text">Authorize external host domains to embed the chat widget for this tenant. Separate multiple domains with commas. Localhost is automatically permitted.</span>
+                </div>
+                <button type="button" id="btn-save-green-domains" class="btn" style="width: auto; padding: 0.5rem 1.2rem; font-size: 0.88rem;" onclick="saveGreenTenantDomains()">
+                    Save Whitelisted Domains
+                </button>
+            </div>
+
+            <ul id="green-doc-list" class="doc-list">
+                <li class="empty-doc-msg">Select a tenant to view indexed documents.</li>
+            </ul>
+
+            <!-- DANGER ZONE: TENANT DELETION & COMPLETE VECTOR PURGE -->
+            <div id="wipe-tenant-container" style="margin-top: 2.2rem; padding: 1.5rem; border: 2px dashed #f87171; border-radius: 12px; background: #fff5f5;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                        <span style="font-size: 1.3rem;">⚠️</span>
+                        <h3 style="font-size: 1.05rem; font-weight: 800; color: #991b1b; margin: 0;">Permanent Tenant & Vector Wipe</h3>
+                    </div>
+                    <span style="background: #fee2e2; color: #b91c1c; padding: 0.2rem 0.6rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid #fecaca;">
+                        Permanent Action
+                    </span>
+                </div>
+                
+                <p style="font-size: 0.88rem; color: #7f1d1d; line-height: 1.5; margin-bottom: 0.8rem;">
+                    Permanently delete tenant <strong id="wipe-target-tenant-label" style="font-family: monospace; background: #fee2e2; padding: 0.2rem 0.5rem; border-radius: 4px; color: #991b1b;">nepal_ai_corp</strong> and completely wipe:
+                </p>
+                <ul style="font-size: 0.82rem; color: #991b1b; margin-left: 1.4rem; margin-bottom: 1.2rem; line-height: 1.6;">
+                    <li><strong>All Document Records & Text Chunks:</strong> Removed from PostgreSQL <code>documents</code> and <code>document_chunks</code>.</li>
+                    <li><strong>All 768-Dim Vector Embeddings:</strong> Deleted from pgvector columns & HNSW index structures.</li>
+                    <li><strong>All Query Caches & Sessions:</strong> Conversational memory, semantic query cache, and rate limit counters purged.</li>
+                    <li><strong>All Storage Disks:</strong> Physical source PDFs, extracted markdown, and vector binary files on disk removed.</li>
+                </ul>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding-top: 0.8rem; border-top: 1px solid #fecaca;">
+                    <span id="wipe-tenant-notice" style="font-size: 0.82rem; color: #b91c1c; font-weight: 600;">
+                        🔒 Root tenant "nepal_ai_corp" is system protected and cannot be deleted.
+                    </span>
+                    <button type="button" id="btn-wipe-tenant" class="btn" style="background: linear-gradient(135deg, #dc2626, #b91c1c); color: #ffffff; border: none; font-weight: 700; font-size: 0.88rem; padding: 0.6rem 1.4rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25); cursor: pointer; transition: all 0.2s;" onclick="handleDeleteEntireTenant()">
+                        🗑️ Delete Tenant & Vectors
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RED ZONE: RAG TESTING SANDBOX -->
+        <div id="red-zone" class="zone-container">
+            <h2>
+                <span>RAG Testing Engine (Red Zone)</span>
+                <span class="badge-pill">Phases 7 - 10</span>
+            </h2>
+
+            <div class="form-group">
+                <label for="red-tenant-select">Select Tenant ID for Sandbox</label>
+                <select id="red-tenant-select">
+                    <option value="" disabled selected>Loading tenants...</option>
+                </select>
+            </div>
+
+            <div id="red-chat-box" class="chat-box">
+                <div class="chat-message bot-msg">
+                    System ready. Select a tenant with ingested documents and submit questions to evaluate hybrid
+                    retrieval, flashrank reranking, grounded answer, and citations.
+                </div>
+            </div>
+
+            <form id="red-query-form" onsubmit="handleRedQuery(event)" class="chat-input-group">
+                <input type="text" id="red-query-input" placeholder="Ask a question about the tenant documents..."
+                    required>
+                <button type="submit" id="btn-red-send" class="btn" style="width: 110px;">Send</button>
+            </form>
+        </div>
+
+        <!-- YELLOW ZONE: EMBED WIDGET -->
+        <div id="yellow-zone" class="zone-container">
+            <h2>
+                <span>Embed Widget (Yellow Zone)</span>
+                <span class="badge-pill">Embeddable UI</span>
+            </h2>
+
+            <div class="security-badge">
+                🔒 Protected by Dynamic CORS Origin Verification & Tenant Domain Whitelisting
+            </div>
+
+            <div class="form-group">
+                <label for="yellow-tenant-select">Select Tenant ID</label>
+                <select id="yellow-tenant-select" onchange="updateWidgetSnippet()">
+                    <option value="" disabled selected>Loading tenants...</option>
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div class="form-group">
+                    <label for="yellow-widget-title">Assistant Title</label>
+                    <input type="text" id="yellow-widget-title" value="Zenith Assistant" oninput="updateWidgetSnippet()">
+                </div>
+                <div class="form-group">
+                    <label for="yellow-widget-color">Brand Accent Color</label>
+                    <input type="text" id="yellow-widget-color" value="#135bec" oninput="updateWidgetSnippet()">
+                </div>
+            </div>
+
+            <button type="button" class="btn" onclick="generateWidget()">Generate Embed Code</button>
+
+            <div id="widget-display-area" style="display: none; margin-top: 1.5rem;">
+                <label>Embed Code Snippet</label>
+                <textarea id="widget-output" class="widget-code" style="height: 180px; font-family: monospace; font-size: 0.88rem; line-height: 1.5;" readonly></textarea>
+                <button type="button" id="btn-copy-widget" class="btn btn-secondary" style="margin-top: 0.6rem;"
+                    onclick="copyWidgetCode()">
+                    📋 Copy Snippet
+                </button>
+            </div>
+        </div>
+
+        <!-- RATE LIMITING ZONE (ADMIN ONLY) -->
+        <div id="ratelimit-zone" class="zone-container">
+            <h2>
+                <span>Company Rate Limiting & Quota (Admin Only)</span>
+                <span class="badge-pill">Governance & SLA</span>
+            </h2>
+
+            <div id="ratelimit-alert" class="alert-box"></div>
+
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label for="rate-limit-company-select">Selected Company / Tenant *</label>
+                <select id="rate-limit-company-select" onchange="handleRateLimitCompanyChange(this.value)" required>
+                    <option value="" disabled selected>Loading companies...</option>
+                </select>
+                <span class="helper-text">Select an onboarded company to view and configure its operational rate
+                    limits.</span>
+            </div>
+
+            <div
+                style="background: var(--off-white); border: 2px solid var(--border-blue); border-radius: 10px; padding: 1.5rem;">
+                <form id="rate-limit-form" onsubmit="handleSaveRateLimits(event)">
+                    <!-- Field 1: rate limiting (per user): (input field) per (input field) minute -->
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label
+                            style="font-weight: 700; color: #1e293b; font-size: 0.95rem; display: block; margin-bottom: 0.5rem;">
+                            Rate limiting (per user):
+                        </label>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                            <input type="number" id="rl-user-requests" min="1" max="10000" placeholder="e.g. 20"
+                                style="width: 140px; font-weight: 600;" required>
+                            <span style="font-weight: 600; color: #475569; font-size: 0.95rem;">per</span>
+                            <input type="number" id="rl-user-minutes" min="1" max="1440" placeholder="e.g. 1"
+                                style="width: 120px; font-weight: 600;" required>
+                            <span style="font-weight: 600; color: #475569; font-size: 0.95rem;">minute</span>
+                        </div>
+                        <span class="helper-text">Limits excessive burst queries from individual client devices/IPs.
+                            Returns HTTP 429 when exceeded.</span>
+                    </div>
+
+                    <!-- Field 2: rate limiting (per company): (input field) per (1) month -->
+                    <div class="form-group" style="margin-bottom: 1.8rem;">
+                        <label
+                            style="font-weight: 700; color: #1e293b; font-size: 0.95rem; display: block; margin-bottom: 0.5rem;">
+                            Rate limiting (per company):
+                        </label>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                            <input type="number" id="rl-company-requests" min="1" max="10000000"
+                                placeholder="e.g. 10000" style="width: 180px; font-weight: 600;" required>
+                            <span style="font-weight: 600; color: #475569; font-size: 0.95rem;">per</span>
+                            <div
+                                style="background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 1rem; font-weight: 800; color: #1e293b; font-size: 0.95rem; display: inline-flex; align-items: center;">
+                                (1)
+                            </div>
+                            <span style="font-weight: 600; color: #475569; font-size: 0.95rem;">month</span>
+                        </div>
+                        <span class="helper-text">Total cumulative query quota allocated to this company across the
+                            current calendar month.</span>
+                    </div>
+
+                    <!-- Live Quota Status Display -->
+                    <div
+                        style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem 1.2rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <span
+                                style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.05em; display: block;">Current
+                                Month Usage</span>
+                            <div id="rl-metric-usage"
+                                style="font-size: 1.2rem; font-weight: 800; color: var(--primary-blue); font-family: monospace;">
+                                0 requests</div>
+                        </div>
+                        <div>
+                            <span
+                                style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.05em; display: block;">Active
+                                Period</span>
+                            <div id="rl-metric-period"
+                                style="font-size: 0.9rem; font-weight: 600; color: #334155; font-family: monospace;">
+                                Current Month</div>
+                        </div>
+                        <div>
+                            <span
+                                style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.05em; display: block;">Storage
+                                Engine</span>
+                            <div id="rl-metric-storage"
+                                style="font-size: 0.88rem; font-weight: 700; color: #0284c7; font-family: monospace;">
+                                Redis / PostgreSQL</div>
+                        </div>
+                        <div>
+                            <span
+                                style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.05em; display: block;">Enforcement
+                                Status</span>
+                            <div
+                                style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 700; color: #059669;">
+                                <span
+                                    style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                                Active
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 0.8rem;">
+                        <button type="submit" id="btn-save-rate-limits" class="btn"
+                            style="width: auto; padding: 0.7rem 1.8rem;">
+                            Save Rate Limits
+                        </button>
+                        <button type="button" class="btn btn-secondary" style="width: auto; padding: 0.7rem 1.2rem;"
+                            onclick="resetRateLimitFormDefaults()">
+                            Reset Defaults
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Store current tenants in memory
+        let currentTenants = [];
+        let uploadTimerInterval = null;
+
+        // --- NAVIGATION ---
+        function switchZone(zoneId, clickedEl) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.querySelectorAll('.zone-container').forEach(zone => zone.classList.remove('active'));
+
+            const targetZone = document.getElementById(zoneId + '-zone');
+            if (targetZone) targetZone.classList.add('active');
+            if (clickedEl) clickedEl.classList.add('active');
+
+            // Trigger data load when visiting specific zones
+            if (zoneId === 'green') {
+                const sel = document.getElementById('green-tenant-select');
+                if (sel && sel.value) loadTenantDocuments(sel.value);
+            } else if (zoneId === 'ratelimit') {
+                const sel = document.getElementById('rate-limit-company-select');
+                if (sel && sel.value) loadTenantRateLimits(sel.value);
+            }
+        }
+
+        // --- ALERTS ---
+        // --- AUTHENTICATION HEADER HELPERS (IN-MEMORY ONLY) ---
+        // Immediate purge of any long-lived credentials from localStorage and sessionStorage
+        try {
+            localStorage.removeItem('zenith_auth_token');
+            localStorage.removeItem('zenith_admin_api_key');
+            localStorage.removeItem('zenith_admin_key');
+            sessionStorage.removeItem('zenith_auth_token');
+            sessionStorage.removeItem('zenith_admin_api_key');
+            sessionStorage.removeItem('zenith_admin_key');
+        } catch (_) {}
+
+        let _inMemoryAdminKey = '';
+
+        function getAdminKey() {
+            return _inMemoryAdminKey;
+        }
+
+        function saveAdminKey(val) {
+            _inMemoryAdminKey = (val && val.trim()) ? val.trim() : '';
+            updateAuthBadge();
+        }
+
+        function updateAuthBadge() {
+            const badge = document.getElementById('auth-status-badge');
+            const input = document.getElementById('admin-api-key-input');
+            const key = getAdminKey();
+            if (input && document.activeElement !== input) {
+                input.value = key;
+            }
+            if (badge) {
+                badge.textContent = key ? 'Configured' : 'Dev / Active';
+                badge.style.color = key ? '#16a34a' : '#64748b';
+            }
+        }
+
+        function getAuthHeaders(extra = {}) {
+            const h = { ...extra };
+            const k = getAdminKey();
+            if (k) {
+                if (k.startsWith('eyJ') || k.split('.').length === 3) {
+                    h['Authorization'] = `Bearer ${k}`;
+                } else {
+                    h['X-API-Key'] = k;
+                }
+            }
+            return h;
+        }
+
+        // Sanitization utility to eliminate Cross-Site Scripting (XSS)
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showAlert(containerId, type, text) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            el.className = `alert-box ${type}`;
+            el.innerHTML = `<span>${type === 'success' ? '✓' : '⚠️'}</span><span>${escapeHtml(text)}</span>`;
+            el.style.display = 'flex';
+            setTimeout(() => {
+                if (el.style.display === 'flex') el.style.display = 'none';
+            }, 6000);
+        }
+
+        // --- FETCH TENANTS & POPULATE ALL SELECT DROPDOWNS ---
+        async function fetchTenants(selectedTenantId = null) {
+            try {
+                const res = await fetch('/api/tenants', { headers: getAuthHeaders(), credentials: 'include' });
+                const data = await res.json();
+                currentTenants = data.tenants || ['nepal_ai_corp'];
+
+                const selectIds = [
+                    'upload-tenant-select',
+                    'green-tenant-select',
+                    'red-tenant-select',
+                    'yellow-tenant-select',
+                    'rate-limit-company-select'
+                ];
+
+                selectIds.forEach(id => {
+                    const sel = document.getElementById(id);
+                    if (!sel) return;
+                    const prevVal = sel.value;
+                    sel.innerHTML = '';
+
+                    currentTenants.forEach(t => {
+                        const opt = document.createElement('option');
+                        opt.value = t;
+                        opt.textContent = t;
+                        sel.appendChild(opt);
+                    });
+
+                    if (selectedTenantId && currentTenants.includes(selectedTenantId)) {
+                        sel.value = selectedTenantId;
+                    } else if (prevVal && currentTenants.includes(prevVal)) {
+                        sel.value = prevVal;
+                    } else if (currentTenants.length > 0) {
+                        sel.value = currentTenants[0];
+                    }
+                });
+
+                // Update widget snippet if Yellow zone has selection
+                updateWidgetSnippet();
+
+                // Sync Green Zone selection & wipe card
+                const greenSel = document.getElementById('green-tenant-select');
+                if (greenSel && greenSel.value) {
+                    loadTenantDocuments(greenSel.value);
+                }
+
+            } catch (err) {
+                console.error('Failed to load tenants:', err);
+            }
+        }
+
+        // --- BLUE ZONE: TENANT REGISTRATION ---
+        async function handleTenantCreation(e) {
+            e.preventDefault();
+            const tenantIdInput = document.getElementById('blue-tenant-id');
+            const companyNameInput = document.getElementById('blue-company-name');
+            const allowedDomainsInput = document.getElementById('blue-allowed-domains');
+            const tierInput = document.getElementById('blue-tier');
+            const submitBtn = document.getElementById('btn-register-tenant');
+
+            const tenant_id = tenantIdInput.value.trim();
+            const company_name = companyNameInput.value.trim();
+            const allowed_domains = allowedDomainsInput.value.trim();
+            const tier = tierInput.value;
+
+            if (!tenant_id) return;
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Registering Tenant...';
+
+            try {
+                const res = await fetch('/api/tenants', {
+                    method: 'POST',
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                    credentials: 'include',
+                    body: JSON.stringify({ tenant_id, company_name, allowed_domains, tier })
+                });
+                const data = await res.json();
+
+                if (res.ok && data.status === 'success') {
+                    showAlert('blue-alert', 'success', data.message || `Tenant '${tenant_id}' created successfully.`);
+                    tenantIdInput.value = '';
+                    companyNameInput.value = '';
+                    allowedDomainsInput.value = '';
+
+                    // Reload dropdowns and select new tenant
+                    await fetchTenants(data.tenant_id);
+                } else {
+                    showAlert('blue-alert', 'error', data.detail || 'Failed to register tenant.');
+                }
+            } catch (err) {
+                showAlert('blue-alert', 'error', 'Network error: ' + err.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Register New Tenant';
+            }
+        }
+
+        // --- PDF UPLOAD & CHUNKING (REAL-TIME SSE STREAM) ---
+        async function handlePdfUpload(e) {
+            e.preventDefault();
+            const tenantSelect = document.getElementById('upload-tenant-select');
+            const fileInput = document.getElementById('upload-pdf-file');
+            const customNameInput = document.getElementById('upload-custom-name');
+            const uploadBtn = document.getElementById('btn-upload-pdf');
+            const progressBox = document.getElementById('upload-progress-box');
+            const progressFill = document.getElementById('upload-progress-fill');
+            const statusTitle = document.getElementById('upload-status-title');
+            const timerEl = document.getElementById('upload-timer');
+
+            const file = fileInput.files[0];
+            const tenant_id = tenantSelect.value;
+            const customName = customNameInput.value.trim();
+
+            if (!file) {
+                showAlert('upload-alert', 'error', 'Please select a PDF document to upload.');
+                return;
+            }
+
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Ingesting Pipeline Running...';
+            progressBox.style.display = 'block';
+            progressFill.style.width = '10%';
+            statusTitle.textContent = 'Connecting to Ingestion Stream...';
+
+            // Reset phase steps
+            ['p1', 'p2', 'p3', 'p5', 'p6'].forEach(p => {
+                const step = document.getElementById(`step-${p}`);
+                if (step) {
+                    step.className = 'phase-step';
+                    step.querySelector('.step-status').textContent = '⏳ Pending';
+                }
+            });
+
+            const startTime = Date.now();
+            if (uploadTimerInterval) clearInterval(uploadTimerInterval);
+            uploadTimerInterval = setInterval(() => {
+                const secs = ((Date.now() - startTime) / 1000).toFixed(1);
+                timerEl.textContent = `${secs}s elapsed`;
+            }, 100);
+
+            const formData = new FormData();
+            formData.append('file', file, customName ? (customName.endsWith('.pdf') ? customName : customName + '.pdf') : file.name);
+            formData.append('tenant_id', tenant_id);
+            formData.append('fast_ingest', 'true');
+            formData.append('skip_normalization', 'true');
+            formData.append('overwrite', 'true');
+
+            try {
+                const response = await fetch('/api/ingest/stream', {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    credentials: 'include',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Upload failed with status ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n\n');
+                    buffer = lines.pop(); // keep remainder
+
+                    for (const block of lines) {
+                        if (!block.trim()) continue;
+                        let eventType = 'message';
+                        let dataObj = null;
+
+                        const blockLines = block.split('\n');
+                        for (const line of blockLines) {
+                            if (line.startsWith('event:')) {
+                                eventType = line.replace('event:', '').trim();
+                            } else if (line.startsWith('data:')) {
+                                try {
+                                    dataObj = JSON.parse(line.replace('data:', '').trim());
+                                } catch (_) { }
+                            }
+                        }
+
+                        if (!dataObj) continue;
+
+                        // Process SSE Events
+                        if (eventType === 'phase_start') {
+                            const p = Math.floor(dataObj.phase);
+                            const step = document.getElementById(`step-p${p}`);
+                            if (step) {
+                                step.className = 'phase-step active';
+                                step.querySelector('.step-status').textContent = '⚡ Running...';
+                            }
+                            statusTitle.textContent = dataObj.message || dataObj.title;
+
+                            const phaseMap = { 1: 20, 2: 40, 3: 60, 5: 80, 6: 95 };
+                            progressFill.style.width = (phaseMap[p] || 50) + '%';
+                        }
+                        else if (eventType === 'phase_done') {
+                            const p = Math.floor(dataObj.phase);
+                            const step = document.getElementById(`step-p${p}`);
+                            if (step) {
+                                step.className = 'phase-step done';
+                                step.querySelector('.step-status').textContent = `✓ Done (${dataObj.elapsed || 0}s)`;
+                            }
+                        }
+                        else if (eventType === 'complete') {
+                            progressFill.style.width = '100%';
+                            statusTitle.textContent = `✓ Successfully Ingested ${dataObj.total_chunks || 0} Chunks!`;
+                            showAlert('upload-alert', 'success', `Document '${dataObj.filename}' processed and indexed in PostgreSQL for tenant '${dataObj.tenant_id}'.`);
+                            clearInterval(uploadTimerInterval);
+
+                            // Auto-refresh Green Zone if on same tenant
+                            const greenSel = document.getElementById('green-tenant-select');
+                            if (greenSel) greenSel.value = tenant_id;
+                            loadTenantDocuments(tenant_id);
+                        }
+                        else if (eventType === 'error') {
+                            throw new Error(dataObj.error || 'Pipeline execution failed.');
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                statusTitle.textContent = '❌ Ingestion Failed';
+                showAlert('upload-alert', 'error', 'Error during upload: ' + err.message);
+                clearInterval(uploadTimerInterval);
+            } finally {
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Upload & Chunk Data';
+            }
+        }
+
+        // --- GREEN ZONE: DOCUMENT MANAGEMENT ---
+        function refreshCurrentTenantDocs() {
+            const sel = document.getElementById('green-tenant-select');
+            if (sel && sel.value) loadTenantDocuments(sel.value);
+        }
+
+        async function loadTenantDocuments(tenantId) {
+            const docList = document.getElementById('green-doc-list');
+            if (!docList || !tenantId) return;
+
+            // Dynamically sync tenant wipe card state in Green Zone
+            const wipeBtn = document.getElementById('btn-wipe-tenant');
+            const wipeLabel = document.getElementById('wipe-target-tenant-label');
+            const wipeNotice = document.getElementById('wipe-tenant-notice');
+            if (wipeLabel) wipeLabel.textContent = tenantId;
+            if (wipeBtn) {
+                if (tenantId.toLowerCase() === 'nepal_ai_corp') {
+                    wipeBtn.disabled = true;
+                    wipeBtn.style.opacity = '0.5';
+                    wipeBtn.style.cursor = 'not-allowed';
+                    if (wipeNotice) wipeNotice.innerHTML = '🔒 Root tenant <code>nepal_ai_corp</code> is system protected and cannot be deleted.';
+                } else {
+                    wipeBtn.disabled = false;
+                    wipeBtn.style.opacity = '1';
+                    wipeBtn.style.cursor = 'pointer';
+                    if (wipeNotice) wipeNotice.innerHTML = `⚠️ Permanent wipe: Enter <code>${escapeHtml(tenantId)}</code> when prompted to execute deletion.`;
+                }
+            }
+
+            // Sync allowed domains into input field
+            const domainsInput = document.getElementById('green-allowed-domains');
+            if (domainsInput) {
+                try {
+                    const tRes = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}`, {
+                        headers: getAuthHeaders(),
+                        credentials: 'include'
+                    });
+                    if (tRes.ok) {
+                        const tData = await tRes.json();
+                        domainsInput.value = (tData.allowed_domains || []).join(', ');
+                    }
+                } catch (_) {}
+            }
+
+            docList.innerHTML = '<li class="empty-doc-msg">Fetching documents from database...</li>';
+
+            try {
+                const res = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/documents`, {
+                    headers: getAuthHeaders(),
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                const docs = data.documents || [];
+
+                if (docs.length === 0) {
+                    docList.innerHTML = `<li class="empty-doc-msg">No documents found for tenant '${escapeHtml(tenantId)}'. Use PDF Upload Zone to ingest files.</li>`;
+                    return;
+                }
+
+                docList.innerHTML = '';
+                docs.forEach(doc => {
+                    const li = document.createElement('li');
+                    li.className = 'doc-card';
+                    li.innerHTML = `
+                        <div class="doc-meta">
+                            <span class="doc-title">📄 ${escapeHtml(doc.doc_id)}</span>
+                            <span class="doc-sub">
+                                <strong>${escapeHtml(doc.chunk_count)}</strong> chunks | Pages: ${escapeHtml(doc.min_page ?? 1)} - ${escapeHtml(doc.max_page ?? 1)} | Ingested: ${escapeHtml(doc.created_at || 'Just now')}
+                            </span>
+                        </div>
+                        <button class="btn btn-danger btn-del-doc">
+                            Delete Document
+                        </button>
+                    `;
+                    const delBtn = li.querySelector('.btn-del-doc');
+                    if (delBtn) {
+                        delBtn.addEventListener('click', () => deleteDocument(tenantId, doc.doc_id));
+                    }
+                    docList.appendChild(li);
+                });
+            } catch (err) {
+                docList.innerHTML = `<li class="empty-doc-msg" style="color: var(--danger-red);">Failed to load documents: ${escapeHtml(err.message)}</li>`;
+            }
+        }
+
+        async function saveGreenTenantDomains() {
+            const tenantSel = document.getElementById('green-tenant-select');
+            const domainsInput = document.getElementById('green-allowed-domains');
+            const saveBtn = document.getElementById('btn-save-green-domains');
+            if (!tenantSel || !domainsInput) return;
+
+            const tenant_id = tenantSel.value;
+            const allowed_domains = domainsInput.value.trim();
+            if (!tenant_id) return;
+
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Saving...';
+            }
+
+            try {
+                const res = await fetch('/api/tenants', {
+                    method: 'POST',
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                    credentials: 'include',
+                    body: JSON.stringify({ tenant_id, allowed_domains })
+                });
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    showAlert('green-alert', 'success', data.message || `Whitelisted domains updated for '${tenant_id}'.`);
+                } else {
+                    showAlert('green-alert', 'error', data.detail || 'Failed to update domains.');
+                }
+            } catch (err) {
+                showAlert('green-alert', 'error', 'Network error: ' + err.message);
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Whitelisted Domains';
+                }
+            }
+        }
+
+        async function deleteDocument(tenantId, docId) {
+            if (!confirm(`Are you sure you want to delete document '${docId}' and all its stored embeddings?`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/documents/${encodeURIComponent(docId)}`, {
+                    method: 'DELETE',
+                    headers: getAuthHeaders(),
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showAlert('green-alert', 'success', `Document '${docId}' deleted successfully.`);
+                    loadTenantDocuments(tenantId);
+                } else {
+                    showAlert('green-alert', 'error', data.detail || 'Failed to delete document.');
+                }
+            } catch (err) {
+                showAlert('green-alert', 'error', 'Error deleting document: ' + err.message);
+            }
+        }
+
+        async function handleDeleteEntireTenant() {
+            const sel = document.getElementById('green-tenant-select');
+            const tenantId = sel ? sel.value : null;
+            if (!tenantId) {
+                showAlert('green-alert', 'error', 'Please select a tenant to delete.');
+                return;
+            }
+
+            if (tenantId.toLowerCase() === 'nepal_ai_corp') {
+                alert('Action Denied: The default root platform tenant "nepal_ai_corp" is protected and cannot be deleted.');
+                return;
+            }
+
+            const confirmText = prompt(
+                `⚠️ PERMANENT DATABASE WIPE CONFIRMATION ⚠️\n\nYou are about to permanently delete tenant: "${tenantId}"\n\nThis will completely wipe:\n- All documents & chunks in PostgreSQL\n- All vector embeddings & HNSW indexes\n- All sessions, cache, rate limits, and audit logs\n- All physical PDF and markdown files on disk\n\nTo confirm, please type the tenant name exactly ("${tenantId}"):`
+            );
+
+            if (confirmText !== tenantId) {
+                if (confirmText !== null) {
+                    alert('Tenant deletion aborted: Confirmation name did not match.');
+                }
+                return;
+            }
+
+            try {
+                showAlert('green-alert', 'info', `Wiping tenant '${tenantId}' from database and disk...`);
+                const res = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}`, {
+                    method: 'DELETE',
+                    headers: getAuthHeaders(),
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    showAlert('green-alert', 'success', `✓ Tenant '${tenantId}' has been completely wiped from PostgreSQL (${data.deleted_chunks || 0} chunks removed) and filesystem.`);
+                    await fetchTenants('nepal_ai_corp');
+                    loadTenantDocuments('nepal_ai_corp');
+                } else {
+                    showAlert('green-alert', 'error', data.detail || 'Failed to delete tenant.');
+                }
+            } catch (err) {
+                showAlert('green-alert', 'error', 'Error wiping tenant: ' + err.message);
+            }
+        }
+
+        // --- BEAUTIFUL MARKDOWN & CITATION PILL RENDERER ---
+        function renderBeautifulMarkdown(text) {
+            if (!text) return '';
+            let raw = escapeHtml(text);
+
+            // 1. Headers ### -> <h3>, ## -> <h2>
+            raw = raw.replace(/^###\s+(.+)$/gm, '<h3 class="answer-h3">📌 $1</h3>');
+            raw = raw.replace(/^##\s+(.+)$/gm, '<h2 class="answer-h2">$1</h2>');
+
+            // 2. Bold **text** -> <strong>text</strong>
+            raw = raw.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+            // 3. Italic *text* -> <em>text</em>
+            raw = raw.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+            // 4. Inline code `code` -> <code>code</code>
+            raw = raw.replace(/`([^`]+)`/g, '<code style="background: #e2e8f0; padding: 2px 5px; border-radius: 4px; font-family: monospace; font-size: 0.85em;">$1</code>');
+
+            // 5. Transform inline citation tags e.g. [Cite: EV-1] or [Cite: EV-1 | Excerpt: "..."]
+            raw = raw.replace(/\[Cite:\s*([A-Za-z0-9_\-]+)(?:\s*\|\s*Excerpt:\s*[^\]]+)?\]/gi, (match, evId) => {
+                const cleanId = evId.trim();
+                return `<button type="button" class="cite-pill" data-ev-id="${escapeHtml(cleanId)}" title="Click to inspect retrieved chunk ${escapeHtml(cleanId)}">🔍 ${escapeHtml(cleanId)}</button>`;
+            });
+
+            // 6. Transform bullet lists (- or *)
+            const lines = raw.split('\n');
+            let inList = false;
+            let formatted = [];
+
+            for (let line of lines) {
+                let trimmed = line.trim();
+                if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+                    if (!inList) {
+                        formatted.push('<ul class="answer-ul">');
+                        inList = true;
+                    }
+                    formatted.push(`<li class="answer-li">${trimmed.substring(2)}</li>`);
+                } else {
+                    if (inList) {
+                        formatted.push('</ul>');
+                        inList = false;
+                    }
+                    if (trimmed.length > 0) {
+                        if (trimmed.startsWith('<h2') || trimmed.startsWith('<h3')) {
+                            formatted.push(trimmed);
+                        } else {
+                            formatted.push(`<p class="answer-p">${trimmed}</p>`);
+                        }
+                    }
+                }
+            }
+            if (inList) formatted.push('</ul>');
+
+            return formatted.join('');
+        }
+
+        // --- RETRIEVED CHUNK CARDS RENDERER ---
+        function renderChunkCards(chunks, citations) {
+            const items = [];
+            const seenIds = new Set();
+
+            if (chunks && chunks.length > 0) {
+                chunks.forEach((c, idx) => {
+                    const evId = c.evidence_id || `EV-${idx + 1}`;
+                    seenIds.add(evId.toUpperCase());
+                    items.push({
+                        evidence_id: evId,
+                        doc_id: c.doc_name || c.document_name || c.doc_id || 'document',
+                        page: c.page ?? 'N/A',
+                        section: c.section || 'General',
+                        text: c.text || '',
+                        rerank_score: c.rerank_score
+                    });
+                });
+            }
+
+            if (citations && citations.length > 0) {
+                citations.forEach((cit, idx) => {
+                    const evId = cit.evidence_id || `EV-${idx + 1}`;
+                    if (!seenIds.has(evId.toUpperCase())) {
+                        seenIds.add(evId.toUpperCase());
+                        items.push({
+                            evidence_id: evId,
+                            doc_id: cit.doc_name || cit.document_name || cit.doc_id || 'document',
+                            page: cit.page ?? 'N/A',
+                            section: cit.section || 'General',
+                            text: cit.quoted_snippet || cit.quoted_excerpt || '',
+                            rerank_score: null
+                        });
+                    }
+                });
+            }
+
+            if (items.length === 0) return '';
+
+            let html = `
+                <div class="chunks-display-container">
+                    <div class="chunks-header">
+                        <span>📚 Retrieved Source Chunks (${items.length})</span>
+                        <span style="font-size: 0.72rem; color: #64748b; font-weight: normal;">Click any [EV-#] citation pill in the answer to highlight</span>
+                    </div>
+                    <div class="chunk-cards-grid">
+            `;
+
+            items.forEach((item) => {
+                const cardId = `chunk-card-${item.evidence_id.toUpperCase().trim()}`;
+                const scoreBadge = item.rerank_score !== null && item.rerank_score !== undefined
+                    ? `<span class="chunk-score-badge">Relevance: ${(item.rerank_score * 100).toFixed(0)}%</span>`
+                    : '';
+
+                html += `
+                    <div class="chunk-card" id="${cardId}">
+                        <div class="chunk-card-top">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span class="chunk-ev-badge">${escapeHtml(item.evidence_id)}</span>
+                                <span class="chunk-doc-name">📄 ${escapeHtml(item.doc_id)}</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.4rem;">
+                                <span class="chunk-page-badge">Page ${escapeHtml(item.page)}</span>
+                                ${scoreBadge}
+                            </div>
+                        </div>
+                        <div class="chunk-quote">
+                            "${escapeHtml(item.text)}"
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        window.highlightChunkCard = function(evId) {
+            if (!evId) return;
+            const targetId = 'chunk-card-' + evId.toUpperCase().trim();
+            const el = document.getElementById(targetId);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                el.classList.add('chunk-card-highlight');
+                setTimeout(() => el.classList.remove('chunk-card-highlight'), 2500);
+            }
+        };
+
+        // CSP-compliant event delegation for citation pills (no inline eval or inline handlers)
+        document.addEventListener('click', (e) => {
+            const pill = e.target.closest('.cite-pill');
+            if (pill && pill.dataset && pill.dataset.evId) {
+                window.highlightChunkCard(pill.dataset.evId);
+            }
+        });
+
+        // --- RED ZONE: RAG TESTING SANDBOX ---
+        async function handleRedQuery(e) {
+            e.preventDefault();
+            const tenantSel = document.getElementById('red-tenant-select');
+            const queryInput = document.getElementById('red-query-input');
+            const sendBtn = document.getElementById('btn-red-send');
+            const chatBox = document.getElementById('red-chat-box');
+
+            const query = queryInput.value.trim();
+            const tenant_id = tenantSel.value;
+
+            if (!query) return;
+
+            // Append User Message
+            const userBubble = document.createElement('div');
+            userBubble.className = 'chat-message user-msg';
+            userBubble.textContent = query;
+            chatBox.appendChild(userBubble);
+            queryInput.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Append Bot Placeholder
+            const botBubble = document.createElement('div');
+            botBubble.className = 'chat-message bot-msg';
+            botBubble.innerHTML = `
+                <div class="phase-indicator" style="font-size: 0.82rem; color: #64748b; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
+                    <span class="spinner" style="display:inline-block; width:12px; height:12px; border:2px solid #3b82f6; border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite;"></span>
+                    <span class="phase-text">Connecting to real-time streaming pipeline...</span>
+                </div>
+                <div class="markdown-content"></div>
+                <span class="live-cursor" style="color: #0066ff; font-weight: bold; animation: blink 0.8s infinite; display: none;">▍</span>
+            `;
+            chatBox.appendChild(botBubble);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            sendBtn.disabled = true;
+
+            const phaseIndicator = botBubble.querySelector('.phase-indicator');
+            const phaseText = botBubble.querySelector('.phase-text');
+            const contentDiv = botBubble.querySelector('.markdown-content');
+            const cursorSpan = botBubble.querySelector('.live-cursor');
+
+            let partialText = '';
+            let responseData = null;
+
+            try {
+                const streamHeaders = getAuthHeaders({ 'Content-Type': 'application/json' });
+                const res = await fetch('/api/phase10/stream', {
+                    method: 'POST',
+                    headers: streamHeaders,
+                    credentials: 'include',
+                    body: JSON.stringify({ query, tenant_id })
+                });
+
+                if (res.status === 401) {
+                    throw new Error('Authentication required (401). Please configure your Admin API Key.');
+                }
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.detail || `Server error (${res.status})`);
+                }
+
+                if (res.body) {
+                    const reader = res.body.getReader();
+                    const decoder = new TextDecoder('utf-8');
+                    let buffer = '';
+
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+
+                        buffer += decoder.decode(value, { stream: true });
+                        const events = buffer.split(/(?:\r?\n){2}/);
+                        buffer = events.pop();
+
+                        for (const rawBlock of events) {
+                            if (!rawBlock.trim()) continue;
+
+                            let eventType = 'message';
+                            const dataLines = [];
+                            const lines = rawBlock.split(/\r?\n/);
+                            for (const line of lines) {
+                                if (line.startsWith(':')) continue;
+                                if (line.startsWith('event:')) {
+                                    eventType = line.slice(6).trim();
+                                } else if (line.startsWith('data:')) {
+                                    dataLines.push(line.slice(5).replace(/^\s/, ''));
+                                }
+                            }
+
+                            if (dataLines.length === 0) continue;
+                            const joinedData = dataLines.join('\n');
+                            let payload = {};
+                            try {
+                                payload = JSON.parse(joinedData);
+                            } catch (_) {
+                                payload = { text: joinedData };
+                            }
+
+                            if (eventType === 'status') {
+                                if (phaseText) {
+                                    const p = payload.phase;
+                                    let msg = payload.message || 'Processing query...';
+                                    if (p === 7) msg = 'Phase 7: Intent analysis & query optimization...';
+                                    else if (p === 8) msg = 'Phase 8: Querying document vector & keyword indexes...';
+                                    else if (p === 9) msg = 'Phase 9: Cross-Encoder reranking & context budgeting...';
+                                    else if (p === 10) msg = 'Phase 10: Grounded synthesis & verification...';
+                                    phaseText.textContent = msg;
+                                }
+                            } else if (eventType === 'token') {
+                                const tok = payload.token || '';
+                                if (tok) {
+                                    if (cursorSpan) cursorSpan.style.display = 'inline';
+                                    partialText += tok;
+                                    contentDiv.innerHTML = renderBeautifulMarkdown(partialText);
+                                    chatBox.scrollTop = chatBox.scrollHeight;
+                                }
+                            } else if (eventType === 'done') {
+                                responseData = payload;
+                            } else if (eventType === 'error') {
+                                throw new Error(payload.error || 'Streaming error encountered');
+                            }
+                        }
+                    }
+
+                    // Flush trailing decoder state
+                    buffer += decoder.decode();
+                    if (buffer.trim()) {
+                        try {
+                            const finalMatch = buffer.match(/data:\s*(.+)/s);
+                            if (finalMatch) {
+                                const parsed = JSON.parse(finalMatch[1]);
+                                if (parsed.status === 'complete') responseData = parsed;
+                            }
+                        } catch (_) {}
+                    }
+                }
+
+                // Clean up streaming indicators
+                if (phaseIndicator) phaseIndicator.remove();
+                if (cursorSpan) cursorSpan.remove();
+
+                const finalAnswer = (responseData && responseData.answer) ? responseData.answer : partialText;
+                const chunks = (responseData && responseData.retrieved_chunks) ? responseData.retrieved_chunks : [];
+                const citations = (responseData && responseData.citations) ? responseData.citations : [];
+                const chunksHtml = renderChunkCards(chunks, citations);
+
+                let telemetryHtml = '';
+                if (responseData && responseData.telemetry) {
+                    const t = responseData.telemetry;
+                    telemetryHtml = `
+                        <div class="telemetry-row">
+                            <span>⏱️ Latency: ${t.total_latency_ms ? (t.total_latency_ms/1000).toFixed(2) + 's' : 'fast'}</span>
+                            <span>🎯 Retrieval: ${t.retrieval_count !== undefined ? t.retrieval_count : (t.retained_candidate_count !== undefined ? t.retained_candidate_count : (citations ? citations.length : 0))} chunks</span>
+                            <span>🏢 Tenant: ${escapeHtml(responseData.tenant_id || tenant_id)}</span>
+                        </div>
+                    `;
+                }
+
+                botBubble.innerHTML = `
+                    <div class="markdown-content">${renderBeautifulMarkdown(finalAnswer)}</div>
+                    ${chunksHtml}
+                    ${telemetryHtml}
+                `;
+            } catch (err) {
+                botBubble.innerHTML = `<span style="color: var(--danger-red);">⚠️ Error executing query: ${escapeHtml(err.message)}</span>`;
+            } finally {
+                sendBtn.disabled = false;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+
+        // --- YELLOW ZONE: WIDGET GENERATION ---
+        function updateWidgetSnippet() {
+            const tenantSel = document.getElementById('yellow-tenant-select');
+            const tenantId = tenantSel ? tenantSel.value : 'nepal_ai_corp';
+            const titleInput = document.getElementById('yellow-widget-title');
+            const colorInput = document.getElementById('yellow-widget-color');
+            const title = (titleInput && titleInput.value.trim()) || 'Zenith Assistant';
+            const color = (colorInput && colorInput.value.trim()) || '#135bec';
+            const origin = window.location.origin;
+
+            const snippet = `<!-- ZenithRAI Chat Widget -->\n<script \n  src="${origin}/static/widget.js" \n  data-tenant="${tenantId}" \n  data-title="${escapeHtml(title)}" \n  data-color="${escapeHtml(color)}" \n  defer>\n<\/script>`;
+
+            const outputEl = document.getElementById('widget-output');
+            if (outputEl) outputEl.value = snippet;
+        }
+
+        function generateWidget() {
+            const displayArea = document.getElementById('widget-display-area');
+            if (displayArea) displayArea.style.display = 'block';
+            updateWidgetSnippet();
+        }
+
+        function copyWidgetCode() {
+            const outputEl = document.getElementById('widget-output');
+            if (!outputEl) return;
+            outputEl.select();
+            navigator.clipboard.writeText(outputEl.value);
+            const btn = document.getElementById('btn-copy-widget');
+            if (btn) {
+                const old = btn.textContent;
+                btn.textContent = '✓ Copied to Clipboard!';
+                setTimeout(() => btn.textContent = old, 2500);
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- RATE LIMITING & SLA ZONE (ADMIN ONLY) ---
+        async function loadTenantRateLimits(tenantId) {
+            if (!tenantId) return;
+            const userReqInput = document.getElementById('rl-user-requests');
+            const userMinInput = document.getElementById('rl-user-minutes');
+            const compReqInput = document.getElementById('rl-company-requests');
+            const metricUsage = document.getElementById('rl-metric-usage');
+            const metricPeriod = document.getElementById('rl-metric-period');
+
+            try {
+                const res = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/rate-limits`, {
+                    headers: getAuthHeaders(),
+                    credentials: 'include'
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                if (userReqInput) userReqInput.value = data.user_requests || 20;
+                if (userMinInput) userMinInput.value = data.user_minutes || 1;
+                if (compReqInput) compReqInput.value = data.company_monthly || 10000;
+
+                if (metricUsage) {
+                    metricUsage.textContent = `${data.current_month_requests || 0} / ${data.company_monthly || 10000} reqs`;
+                }
+                if (metricPeriod) {
+                    metricPeriod.textContent = data.month_key || 'Current Month';
+                }
+                const metricStorage = document.getElementById('rl-metric-storage');
+                if (metricStorage) {
+                    if (data.storage_backend === 'redis') {
+                        metricStorage.innerHTML = '<span style="color: #10b981;">●</span> Redis (Distributed)';
+                    } else {
+                        metricStorage.innerHTML = '<span style="color: #6366f1;">●</span> PostgreSQL Fallback';
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to load tenant rate limits:', err);
+                showAlert('ratelimit-alert', 'error', 'Could not load rate limits: ' + err.message);
+            }
+        }
+
+        function handleRateLimitCompanyChange(tenantId) {
+            loadTenantRateLimits(tenantId);
+        }
+
+        async function handleSaveRateLimits(e) {
+            e.preventDefault();
+            const tenantSel = document.getElementById('rate-limit-company-select');
+            const tenantId = tenantSel ? tenantSel.value : null;
+
+            if (!tenantId) {
+                showAlert('ratelimit-alert', 'error', 'Please select a company first.');
+                return;
+            }
+
+            const userReq = parseInt(document.getElementById('rl-user-requests').value, 10);
+            const userMin = parseInt(document.getElementById('rl-user-minutes').value, 10);
+            const compReq = parseInt(document.getElementById('rl-company-requests').value, 10);
+            const saveBtn = document.getElementById('btn-save-rate-limits');
+
+            if (isNaN(userReq) || isNaN(userMin) || isNaN(compReq) || userReq < 1 || userMin < 1 || compReq < 1) {
+                showAlert('ratelimit-alert', 'error', 'All rate limit values must be positive integers.');
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving Rate Limits...';
+
+            try {
+                const res = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/rate-limits`, {
+                    method: 'POST',
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        user_requests: userReq,
+                        user_minutes: userMin,
+                        company_monthly: compReq
+                    })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showAlert('ratelimit-alert', 'success', `Rate limits updated for '${tenantId}'! (User: ${userReq} req / ${userMin} min, Company: ${compReq} req / 1 month)`);
+                    loadTenantRateLimits(tenantId);
+                } else {
+                    showAlert('ratelimit-alert', 'error', data.detail || 'Failed to save rate limits.');
+                }
+            } catch (err) {
+                showAlert('ratelimit-alert', 'error', 'Network error: ' + err.message);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save Rate Limits';
+            }
+        }
+
+        function resetRateLimitFormDefaults() {
+            document.getElementById('rl-user-requests').value = 20;
+            document.getElementById('rl-user-minutes').value = 1;
+            document.getElementById('rl-company-requests').value = 10000;
+        }
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            updateAuthBadge();
+            fetchTenants();
+        });
+    </script>
+</body>
+
+</html>

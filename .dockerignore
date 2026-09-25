@@ -1,0 +1,34 @@
+# Git
+.git/
+.gitignore
+
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Local sensitive files
+.env
+offline/.env
+*.pem
+*.key
+
+# Temporary & system files
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# Large local files not needed in production image
+offline/stores/pdf_store/*.pdf
+.gemini/
+.agents/

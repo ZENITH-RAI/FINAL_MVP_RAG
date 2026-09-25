@@ -1,8 +1,0 @@
-to run:# Process all new documents in md_store into chunks_store:
-python process_chunks.py
-
-# Re-run and overwrite existing chunks:
-python process_chunks.py --overwrite
-
-# Custom tuning (optional):
-python process_chunks.py --max-tokens 500 --min-tokens 50 --overlap-tokens 60
